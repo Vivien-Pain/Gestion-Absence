@@ -52,4 +52,4 @@ Les noms de composants d'interface génériques peuvent rester en anglais (`Butt
 - Une branche par fonctionnalité : `feat/saisie-appel`, `fix/verrouillage-appel`.
 - Messages de commit en français, à l'impératif, préfixés : `feat:`, `fix:`, `refactor:`, `style:`, `docs:`, `chore:`.
   Exemple : `feat: enregistrer les retards dans l'historique`.
-- Ne jamais commiter `node_modules/`, `.next/`, `.env*`, ni de données réelles d'étudiants.
+- Ne jamais commiter `node_modules/`, `.next/`, `.env*`, ni de données réelles d'étudiants en dehors de `src/data/` (règle 05).

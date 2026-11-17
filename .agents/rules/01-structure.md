@@ -22,7 +22,7 @@ src/
 │   ├── ui/                      # Composants génériques sans logique métier
 │   ├── layout/                  # En-têtes, navigation, logo
 │   └── <domaine>/               # appel, cours, etudiants, enseignants, matieres, groupes, absences, connexion
-├── data/                        # Sources : plannings mmiN.ics, fiches d'appel Excel, ListeEnseignants.csv, trombinoscopes/ (données réelles, jamais commitées)
+├── data/                        # Sources : plannings mmiN.ics, fiches d'appel Excel, ListeEnseignants.csv, trombinoscopes/ (données réelles, dépôt privé uniquement)
 ├── server/                      # Code exécuté uniquement côté serveur
 │   ├── sources/                 # Lecture des fichiers sources (ICS, fiches d'appel)
 │   ├── repositories/            # Accès aux données : un fichier par entité
