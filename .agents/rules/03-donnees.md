@@ -10,7 +10,7 @@
 | Photos des étudiants | `src/data/trombinoscopes/MMI1…3/NOM Prénom.jpg` | `src/server/sources/trombinoscopes.ts` |
 | Appels et historique | `.data/appels.json` (provisoire, non commité) | `src/server/repositories/appels.ts` |
 
-- Ces fichiers contiennent des **données réelles** : ils ne doivent pas être commités (règle 05).
+- Ces fichiers contiennent des **données réelles** : commités uniquement parce que le dépôt est privé (conditions en règle 05).
 - Les fichiers sont lus une fois par processus serveur ; relancer le serveur après les avoir remplacés.
 - Titre d'une séance dans l'ICS : `<matière> <type> <enseignant(s)>\, <groupes>`, avec d'éventuels préfixes `[ANNULÉ]` / `[EVAL]`. Tout nouveau format rencontré doit être ajouté dans `analyserTitre`, pas contourné ailleurs.
 - Enseignants « NON AFFECTE », « A TROUVER » : séance sans enseignant.
