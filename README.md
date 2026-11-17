@@ -205,7 +205,7 @@ Pas d'API : l'enregistrement passe par la Server Action `enregistrerAppelAction(
 
 ## 8. Structure du projet
 
-Next.js 16 (App Router), **sans dossier `src/`** ; règles détaillées dans `.agents/rules/01-structure.md`.
+Next.js 16 (App Router), **sans dossier `src/`**. Le rôle de chaque fichier et le chemin d'une action de bout en bout sont expliqués dans **[STRUCTURE.md](STRUCTURE.md)** ; règles détaillées dans `.agents/rules/01-structure.md`.
 
 ```
 .
