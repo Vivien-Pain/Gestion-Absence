@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Button, CheckIcon, SearchIcon, TextField } from "@/components/ui";
 import { nomComplet, pluriel } from "@/lib/format";
-import { enregistrerAppelAction } from "@/server/actions/appel";
 import type { Etudiant, Marques, StatutMarque } from "@/types";
 import { StudentRow } from "./student-row";
 
@@ -13,17 +11,23 @@ interface AttendanceSheetProps {
   seanceId: string;
   etudiants: Etudiant[];
   marquesInitiales: Marques;
+  appelExistant: boolean;
   /** Appel déjà fait et verrouillé : un motif est demandé pour le modifier. */
   verrouille: boolean;
 }
 
-export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, verrouille }: AttendanceSheetProps) {
-  const router = useRouter();
+export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, appelExistant, verrouille }: AttendanceSheetProps) {
   const [marques, setMarques] = useState<Marques>(marquesInitiales);
   const [recherche, setRecherche] = useState("");
   const [motif, setMotif] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
-  const [envoi, demarrerEnvoi] = useTransition();
+  const [message, setMessage] = useState<string | null>(null);
+  const [enregistrement, setEnregistrement] = useState<"repos" | "envoi" | "ok" | "erreur">("repos");
+  const [appelEnregistre, setAppelEnregistre] = useState(appelExistant);
+  const marquesActuelles = useRef(marquesInitiales);
+  const marquesEnregistrees = useRef(marquesInitiales);
+  const version = useRef(0);
+  const fileEnregistrements = useRef<Promise<void>>(Promise.resolve());
 
   const visibles = useMemo(() => {
     const q = recherche.trim().toLowerCase();
@@ -33,23 +37,70 @@ export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, verroui
   const absents = etudiants.filter((e) => marques[e.id] === "absent").length;
   const retards = etudiants.filter((e) => marques[e.id] === "retard").length;
 
-  // Toucher le bouton actif remet l'étudiant présent.
-  function basculer(id: string, statut: StatutMarque) {
-    setMarques((prev) => {
-      const suivant = { ...prev };
-      if (suivant[id] === statut) delete suivant[id];
-      else suivant[id] = statut;
-      return suivant;
+  function enregistrerMarques(suivantes: Marques, confirmation: string) {
+    const versionEnCours = ++version.current;
+    marquesActuelles.current = suivantes;
+    setMarques(suivantes);
+    setErreur(null);
+    setMessage("Enregistrement…");
+    setEnregistrement("envoi");
+
+    fileEnregistrements.current = fileEnregistrements.current.then(async () => {
+      try {
+        const response = await fetch(`/api/seances/${encodeURIComponent(seanceId)}/appel`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            absences: Object.entries(suivantes).map(([etudiant_id, type]) => ({ etudiant_id, type })),
+            motif: verrouille ? motif.trim() : null,
+          }),
+        });
+
+        if (!response.ok) {
+          let corps: unknown;
+          try {
+            corps = await response.json();
+          } catch {
+            throw new Error("La mise à jour a échoué. Vérifiez la connexion puis réessayez.");
+          }
+          const detail =
+            typeof corps === "object" && corps !== null && "erreur" in corps && typeof corps.erreur === "string"
+              ? corps.erreur
+              : "La mise à jour a échoué. Vérifiez la connexion puis réessayez.";
+          throw new Error(detail);
+        }
+
+        marquesEnregistrees.current = suivantes;
+        setAppelEnregistre(true);
+        if (versionEnCours === version.current) {
+          setEnregistrement("ok");
+          setMessage(confirmation);
+        }
+      } catch (cause) {
+        if (versionEnCours === version.current) {
+          marquesActuelles.current = marquesEnregistrees.current;
+          setMarques(marquesEnregistrees.current);
+          setEnregistrement("erreur");
+          setErreur(cause instanceof Error ? cause.message : "La mise à jour a échoué. Vérifiez la connexion puis réessayez.");
+        }
+      }
     });
   }
 
-  function valider() {
-    setErreur(null);
-    demarrerEnvoi(async () => {
-      const resultat = await enregistrerAppelAction(seanceId, marques, verrouille ? motif : null);
-      if (resultat.ok) router.push(`/appel/${encodeURIComponent(seanceId)}/confirmation`);
-      else setErreur(resultat.erreur);
-    });
+  // Toucher le bouton actif remet l'étudiant présent.
+  function basculer(etudiant: Etudiant, statut: StatutMarque) {
+    if (verrouille && !motif.trim()) {
+      setErreur("Cet appel est verrouillé : indiquez un motif avant de modifier un statut.");
+      return;
+    }
+
+    const suivantes = { ...marquesActuelles.current };
+    if (suivantes[etudiant.id] === statut) delete suivantes[etudiant.id];
+    else suivantes[etudiant.id] = statut;
+
+    const statutEnregistre = suivantes[etudiant.id] ?? "present";
+    const libelleStatut = statutEnregistre === "retard" ? "en retard" : statutEnregistre;
+    enregistrerMarques(suivantes, `Statut de ${nomComplet(etudiant)} mis à jour : ${libelleStatut}.`);
   }
 
   const resume =
@@ -92,7 +143,7 @@ export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, verroui
                   ? `/api/seances/${encodeURIComponent(seanceId)}/etudiants/${encodeURIComponent(etudiant.id)}/photo`
                   : undefined
               }
-              onChange={(statut) => basculer(etudiant.id, statut)}
+              onChange={(statut) => basculer(etudiant, statut)}
             />
           ))}
         </ul>
@@ -116,17 +167,31 @@ export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, verroui
             {erreur}
           </p>
         )}
+        {message && (
+          <p role="status" aria-live="polite" className="text-sm font-medium text-success">
+            {enregistrement === "envoi" ? "Enregistrement…" : message}
+          </p>
+        )}
         <div className="flex items-center gap-3">
           <div className="flex flex-1 flex-col">
             <span className="font-semibold" aria-live="polite">
               {resume}
             </span>
-            <span className="text-xs text-ink-muted">Retoucher un bouton = présent</span>
+            <span className="text-xs text-ink-muted">
+              {enregistrement === "envoi" ? "Enregistrement…" : "Chaque changement est enregistré automatiquement."}
+            </span>
           </div>
-          <Button size="lg" onClick={valider} disabled={envoi || etudiants.length === 0} className="min-w-36">
-            <CheckIcon />
-            {envoi ? "Envoi…" : "Valider"}
-          </Button>
+          {absents === 0 && retards === 0 && !appelEnregistre && (
+            <Button
+              size="lg"
+              onClick={() => enregistrerMarques({}, "Appel enregistré : tout le monde est présent.")}
+              disabled={enregistrement === "envoi"}
+              className="min-w-36"
+            >
+              <CheckIcon />
+              Tous présents
+            </Button>
+          )}
         </div>
       </div>
     </div>

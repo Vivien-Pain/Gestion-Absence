@@ -41,8 +41,8 @@ L'idée centrale : **le planning fait le travail à la place de l'enseignant.**
 - L'application lit le planning (URL iCal/ICS) : elle sait quel cours a lieu, pour quel groupe, dans quelle salle et avec quel intervenant.
 - À l'ouverture, l'enseignant arrive **directement sur son cours en cours**, avec la liste du groupe.
 - **Tous les étudiants sont présents par défaut.** On ne touche que les absents et les retards.
-- Chaque étudiant a deux boutons : **Absent** et **Retard**. Un tap suffit ; retoucher le bouton actif remet l'étudiant présent.
-- Un bouton **Valider** enregistre l'appel.
+- Chaque étudiant a deux boutons : **Absent** et **Retard**. Un tap suffit ; chaque changement est enregistré immédiatement, et retoucher le bouton actif remet l'étudiant présent.
+- Une confirmation indique à l'enseignant que le statut de l'étudiant a été mis à jour. Si tout le monde est présent, un bouton permet de confirmer l'appel.
 
 Résultat : une saisie typique, c'est 3 à 5 taps, soit moins de 15 secondes.
 
@@ -51,7 +51,7 @@ Résultat : une saisie typique, c'est 3 à 5 taps, soit moins de 15 secondes.
 ```
 Première fois :  e-mail → lien reçu → clic → appareil reconnu (une seule fois)
 
-Chaque cours :   ouvrir l'appli → cours déjà sélectionné → Absent / Retard → Valider
+Chaque cours :   ouvrir l'appli → cours déjà sélectionné → Absent / Retard → mise à jour immédiate
 ```
 
 Cas particuliers prévus :
