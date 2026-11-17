@@ -1,11 +1,11 @@
 ---
 name: mobile-first-tailwind
-description: Règles obligatoires pour tout code d'interface du projet Présences (pages, composants, styles) — mobile first, Tailwind v4 limité aux tokens de src/app/globals.css, aucune valeur arbitraire, réutilisation des composants de src/components/ui. À lire avant de créer ou modifier un fichier .tsx ou .css.
+description: Règles obligatoires pour tout code d'interface du projet Présences (pages, composants, styles) — mobile first, Tailwind v4 limité aux tokens de app/globals.css, aucune valeur arbitraire, réutilisation des composants de components/ui. À lire avant de créer ou modifier un fichier .tsx ou .css.
 ---
 
 # Mobile first + Tailwind par tokens
 
-Ces règles s'appliquent à **tout** code d'interface : pages (`src/app`), composants (`src/components`), styles (`src/app/globals.css`).
+Ces règles s'appliquent à **tout** code d'interface : pages (`app`), composants (`components`), styles (`app/globals.css`).
 Elles ne sont pas négociables : un code qui ne les respecte pas est à corriger avant d'être rendu.
 
 ## 1. Mobile first
@@ -33,7 +33,7 @@ On écrit d'abord l'écran téléphone (390 px), puis on l'agrandit.
 La palette par défaut de Tailwind est **désactivée** (`--color-*: initial;` dans `@theme`).
 Conséquence : `bg-red-500`, `text-gray-600`, `bg-blue-600`… **n'existent pas** et ne génèrent aucun style — l'erreur est silencieuse.
 
-### Tokens disponibles (src/app/globals.css)
+### Tokens disponibles (app/globals.css)
 
 | Rôle | Tokens (`bg-*`, `text-*`, `border-*`) |
 |---|---|
@@ -46,7 +46,7 @@ Conséquence : `bg-red-500`, `text-gray-600`, `bg-blue-600`… **n'existent pas*
 | États | `success`, `success-soft`, `live`, `neutral-soft`, `avatar` |
 | Police | `font-sans` (Inter) |
 
-Toujours relire `src/app/globals.css` avant d'écrire : c'est la source de vérité, ce tableau peut être en retard.
+Toujours relire `app/globals.css` avant d'écrire : c'est la source de vérité, ce tableau peut être en retard.
 
 ### Interdits
 
@@ -62,13 +62,13 @@ Toujours relire `src/app/globals.css` avant d'écrire : c'est la source de véri
 
 ### Besoin d'une nouvelle valeur ?
 
-1. L'ajouter dans le bloc `@theme` de `src/app/globals.css`, avec un nom **sémantique** (`--color-warning`, pas `--color-orange-2`).
+1. L'ajouter dans le bloc `@theme` de `app/globals.css`, avec un nom **sémantique** (`--color-warning`, pas `--color-orange-2`).
 2. L'utiliser ensuite via la classe générée (`bg-warning`).
 3. Ne jamais contourner avec `[...]`.
 
 ## 3. Composants UI
 
-Avant d'écrire du balisage, réutiliser `src/components/ui` (import depuis `@/components/ui`) :
+Avant d'écrire du balisage, réutiliser `components/ui` (import depuis `@/components/ui`) :
 
 | Besoin | Composant |
 |---|---|
@@ -82,8 +82,8 @@ Avant d'écrire du balisage, réutiliser `src/components/ui` (import depuis `@/c
 | Icônes | `CheckIcon`, `SearchIcon`, `ChevronLeftIcon`… dans `icons.tsx` |
 
 - Fusionner les classes avec `cn()` de `@/lib/cn`.
-- Un nouveau composant générique va dans `src/components/ui/`, est exporté dans `src/components/ui/index.ts`, et expose ses variantes par props (pas de classes de couleur passées depuis l'extérieur).
-- Un composant propre à une fonctionnalité va dans `src/components/<fonctionnalité>/`.
+- Un nouveau composant générique va dans `components/ui/`, est exporté dans `components/ui/index.ts`, et expose ses variantes par props (pas de classes de couleur passées depuis l'extérieur).
+- Un composant propre à une fonctionnalité va dans `components/<fonctionnalité>/`.
 
 ## 4. Accessibilité minimale
 

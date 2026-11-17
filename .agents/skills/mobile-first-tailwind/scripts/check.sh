@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Vérifie le respect des règles mobile first + tokens Tailwind.
-# Usage : bash .agents/skills/mobile-first-tailwind/scripts/check.sh [dossier]
+# Usage : bash .agents/skills/mobile-first-tailwind/scripts/check.sh [dossier…]
 set -u
-DIR="${1:-src}"
+if [ "$#" -gt 0 ]; then DIRS=("$@"); else DIRS=(app components lib); fi
 ERREURS=0
 
 verifier() {
   local titre="$1" motif="$2" exclure="${3:-^$}"
   local resultats
-  resultats=$(grep -rnE --include='*.tsx' --include='*.ts' "$motif" "$DIR" | grep -vE "$exclure" || true)
+  resultats=$(grep -rnE --include='*.tsx' --include='*.ts' "$motif" "${DIRS[@]}" | grep -vE "$exclure" || true)
   if [ -n "$resultats" ]; then
     echo "✗ $titre"
     echo "$resultats" | sed 's/^/    /'
@@ -19,7 +19,7 @@ verifier() {
 }
 
 verifier "Aucune valeur arbitraire Tailwind ([...])" '[a-z0-9:]-\[[^]]+\]'
-# themeColor (src/app/layout.tsx) est un réglage Next du navigateur, pas une classe CSS : toléré.
+# themeColor (app/layout.tsx) est un réglage Next du navigateur, pas une classe CSS : toléré.
 verifier "Aucune couleur en dur dans les composants" '#[0-9a-fA-F]{3,8}\b|rgba?\(' 'themeColor:'
 verifier "Aucun style inline" 'style=\{\{'
 verifier "Aucune variante max-*: (mobile first)" '[" ]max-(sm|md|lg|xl|2xl):'
