@@ -12,15 +12,17 @@ const fonds: Record<Statut, string> = {
 interface StudentRowProps {
   etudiant: Etudiant;
   statut: Statut;
+  /** URL de la photo du trombinoscope, si l'étudiant en a une. */
+  photo?: string;
   onChange: (statut: StatutMarque) => void;
 }
 
-export function StudentRow({ etudiant, statut, onChange }: StudentRowProps) {
+export function StudentRow({ etudiant, statut, photo, onChange }: StudentRowProps) {
   const nom = nomComplet(etudiant);
 
   return (
     <li className={cn("flex min-h-16 items-center gap-2 rounded-xl border py-2 pl-3 pr-2 transition-colors", fonds[statut])}>
-      <Avatar initiales={initiales(etudiant)} statut={statut} />
+      <Avatar initiales={initiales(etudiant)} photo={photo} statut={statut} size="lg" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-sm font-medium leading-snug">{nom}</span>
         <span className="text-xs text-ink-muted">{etudiant.groupeId.split("-")[1]}</span>

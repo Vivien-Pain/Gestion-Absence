@@ -294,6 +294,7 @@ ORDER BY s.debut DESC;
 | PUT | `/api/seances/{id}/appel` | Enregistre l'appel complet (idempotent) |
 | GET | `/cours?jour=AAAA-MM-JJ` | Mes cours d'un jour (statuts saisi / non saisi / à venir) |
 | GET | `/cours/remplacement?q=` | Séances en cours par groupe ou salle |
+| GET | `/api/seances/{id}/etudiants/{id}/photo` | Photo d'un étudiant de la liste d'appel (enseignant de la séance uniquement) |
 | GET | `/admin/...` | Correspondances, intervenants, appareils, export |
 
 Exemple de corps pour `PUT /api/seances/{id}/appel` :
@@ -338,7 +339,7 @@ L'appel envoyé remplace l'état précédent : le serveur calcule la différence
 - Les absences sont des **données personnelles** d'étudiants.
 - À définir avec l'université (et son DPO) : durée de conservation, personnes ayant accès, information des étudiants.
 - L'historique permet de savoir qui a saisi ou modifié quoi.
-- Ne collecter que le nécessaire (pas de photo, pas de géolocalisation).
+- Ne collecter que le nécessaire (pas de géolocalisation). La photo du trombinoscope est affichée à l'appel, uniquement à l'enseignant de la séance, via une route protégée (voir `.agents/rules/05-securite-rgpd.md`).
 
 ### Performance
 
@@ -374,6 +375,8 @@ npm install
 # 2. Données sources (non commitées, à récupérer en local) dans src/data/ :
 #    mmi1.ics, mmi2.ics, mmi3.ics
 #    Fiche Appel - TD TP - MMI1 … .xlsx, MMI2 …, MMI3 …
+#    ListeEnseignants.csv (NOM,Prénom,Email)
+#    trombinoscopes/MMI1, MMI2, MMI3 : une photo « NOM Prénom.jpg » par étudiant
 
 # 3. Lancer
 npm run dev          # http://localhost:3000

@@ -19,10 +19,13 @@ function texte(valeur: Cellule): string {
 
 const ENTETE = /^TD\s*(\d)\s*-\s*G(\d+)$/i;
 
-export async function lireFichesAppel(): Promise<{ groupes: Groupe[]; etudiants: Etudiant[] }> {
+/** Étudiant tel que lu dans la fiche ; la photo est rattachée par le repository. */
+export type EtudiantFiche = Omit<Etudiant, "photo">;
+
+export async function lireFichesAppel(): Promise<{ groupes: Groupe[]; etudiants: EtudiantFiche[] }> {
   const fichiers = (await readdir(cheminDonnees())).filter((f) => /MMI[123].*\.xlsx$/i.test(f));
   const groupes: Groupe[] = [];
-  const etudiants: Etudiant[] = [];
+  const etudiants: EtudiantFiche[] = [];
 
   for (const fichier of fichiers) {
     const annee = Number(/MMI(\d)/i.exec(fichier)?.[1]) as Annee;
@@ -36,7 +39,7 @@ export async function lireFichesAppel(): Promise<{ groupes: Groupe[]; etudiants:
         if (!entete) return;
 
         const groupe: Groupe = { id: `BUT${annee}-G${entete[2]}`, annee, numero: Number(entete[2]), td: Number(entete[1]) };
-        const membres: Etudiant[] = [];
+        const membres: EtudiantFiche[] = [];
 
         for (let i = r + 1; i < lignes.length; i++) {
           if (ENTETE.test(texte(lignes[i][c]))) break;
