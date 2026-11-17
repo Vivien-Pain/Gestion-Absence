@@ -107,7 +107,7 @@ Contrainte du projet : **pas d'authentification classique, mais on doit savoir q
 
 | Donnée | Source | Fréquence |
 |---|---|---|
-| Séances (matière, début, fin, salle, intervenant, groupes) | URL du planning au format **ICS** | Synchronisation toutes les 15 à 30 min |
+| Séances (matière, début, fin, salle, intervenant, groupes) | Plannings **ICS** du dépôt GitHub [frederic-mora/edt-ics](https://github.com/frederic-mora/edt-ics/tree/main/ics) | Relus toutes les 15 min |
 | Intervenants (nom, prénom, e-mail, statut vacataire) | Fichier fourni par l'administration (CSV) | Import ponctuel |
 | Étudiants et groupes (TP, TD, promo) | Fichier fourni par l'administration (CSV) | Import en début de semestre + mises à jour |
 
@@ -142,44 +142,17 @@ Navigateur / PWA ──HTTPS──▶ Symfony ──▶ MySQL
 
 ## 8. Structure du projet
 
-Structure proposée (Symfony) :
+Next.js 16 (App Router), **sans dossier `src/`** ; détail et règles dans `.agents/rules/01-structure.md`.
 
 ```
-presences/
-├── assets/
-│   ├── controllers/          # Stimulus : saisie, recherche, file hors-ligne
-│   ├── styles/app.css        # tokens Tailwind (couleurs, typo, espacements)
-│   └── sw.js                 # service worker (PWA)
-├── config/
-├── migrations/
-├── public/
-│   └── manifest.webmanifest
-├── src/
-│   ├── Command/
-│   │   ├── SyncPlanningCommand.php     # lit l'ICS, met à jour les séances
-│   │   ├── ImportEtudiantsCommand.php  # import CSV étudiants / groupes
-│   │   └── ImportIntervenantsCommand.php
-│   ├── Controller/
-│   │   ├── ConnexionController.php     # demande de lien, vérification
-│   │   ├── AppelController.php         # cours en cours, saisie, validation
-│   │   ├── CoursController.php         # mes cours, historique
-│   │   └── Admin/                      # correspondances, appareils, export
-│   ├── Entity/                         # Intervenant, Groupe, Etudiant, Seance, Appel, Absence…
-│   ├── Repository/
-│   ├── Security/
-│   │   └── AppareilAuthenticator.php   # authentifie via le cookie appareil
-│   └── Service/
-│       ├── IcsParser.php
-│       ├── LienMagique.php
-│       └── AppelService.php            # règles de modification, historique
-├── templates/
-│   ├── connexion/
-│   ├── appel/
-│   ├── cours/
-│   └── admin/
-├── tests/
-├── schema.sql                          # schéma de référence
-└── README.md
+.
+├── app/            # pages : /connexion, /dashboard (appel, cours) ; pas d'app/api
+├── components/     # ui/ (génériques), layout/, appel/, cours/, seances/, connexion/
+├── server/         # sources/ (ICS GitHub, data/), repositories/, services/, actions/ (Server Actions)
+├── types/          # types du domaine
+├── lib/            # utilitaires purs
+├── data/           # fiches d'appel, ListeEnseignants.csv, trombinoscopes/ (dépôt privé)
+└── public/
 ```
 
 ## 9. Base de données
@@ -289,24 +262,17 @@ ORDER BY s.debut DESC;
 | GET | `/connexion` | Formulaire e-mail |
 | POST | `/connexion` | Envoi du lien magique |
 | GET | `/connexion/verifier/{jeton}` | Vérifie le lien, crée l'appareil, pose le cookie |
-| GET | `/` | Redirige vers le cours en cours (ou « Mes cours ») |
-| GET | `/seances/{id}/appel` | Écran de saisie, prérempli si l'appel existe |
-| PUT | `/api/seances/{id}/appel` | Enregistre l'appel complet (idempotent) |
-| GET | `/cours?jour=AAAA-MM-JJ` | Mes cours d'un jour (statuts saisi / non saisi / à venir) |
-| GET | `/cours/remplacement?q=` | Séances en cours par groupe ou salle |
-| GET | `/api/seances/{id}/etudiants/{id}/photo` | Photo d'un étudiant de la liste d'appel (enseignant de la séance uniquement) |
-| GET | `/admin/...` | Correspondances, intervenants, appareils, export |
+| GET | `/` | Redirige vers `/dashboard` |
+| GET | `/dashboard` | Appel du cours en cours (ou prochain cours et appels non faits) |
+| GET | `/dashboard/appel/{seanceId}` | Écran de saisie, prérempli si l'appel existe, avec la photo des étudiants |
+| GET | `/dashboard/appel/{seanceId}/confirmation` | Récapitulatif de l'appel |
+| GET | `/dashboard/cours?jour=AAAA-MM-JJ&q=` | Mes cours d'un jour, appels non faits, recherche de remplacement |
+| GET | `/admin/...` | (à venir) Correspondances, intervenants, appareils, export |
 
-Exemple de corps pour `PUT /api/seances/{id}/appel` :
+Pas d'API : l'enregistrement passe par la Server Action `enregistrerAppelAction(seanceId, marques, motif)` (`server/actions/appel.ts`), appelée à chaque changement de statut. Exemple de `marques` :
 
 ```json
-{
-  "absences": [
-    { "etudiant_id": 4, "type": "absent" },
-    { "etudiant_id": 8, "type": "retard" }
-  ],
-  "motif": null
-}
+{ "but3-g3-dupont-jean": "absent", "but3-g3-martin-lea": "retard" }
 ```
 
 L'appel envoyé remplace l'état précédent : le serveur calcule la différence, met à jour `absence` et écrit l'historique.
@@ -372,8 +338,8 @@ Stack : **Next.js 16 (full stack) + TypeScript + Tailwind CSS v4**.
 # 1. Dépendances
 npm install
 
-# 2. Données sources dans src/data/ (réelles, dépôt privé uniquement, voir règle 05) :
-#    mmi1.ics, mmi2.ics, mmi3.ics
+# 2. Plannings : téléchargés automatiquement depuis github.com/frederic-mora/edt-ics
+#    Autres données sources dans data/ (réelles, dépôt privé uniquement, voir règle 05) :
 #    Fiche Appel - TD TP - MMI1 … .xlsx, MMI2 …, MMI3 …
 #    ListeEnseignants.csv (NOM,Prénom,Email)
 #    trombinoscopes/MMI1, MMI2, MMI3 : une photo « NOM Prénom.jpg » par étudiant
@@ -387,6 +353,7 @@ Variables d'environnement facultatives (`.env.local`) :
 | Variable | Rôle | Défaut |
 |---|---|---|
 | `DEMO_ENSEIGNANT` | Enseignant « connecté » tant que le lien magique n'existe pas (libellé du planning) | `MORA Frédéric` |
+| `PLANNING_ICS_URL` | Dossier contenant `mmi1.ics`, `mmi2.ics`, `mmi3.ics` | `https://raw.githubusercontent.com/frederic-mora/edt-ics/main/ics` |
 | `DEMO_MAINTENANT` | Simuler un autre instant (ISO 8601), pour tester un cours précis | heure réelle |
 
 Exemple : `DEMO_MAINTENANT=2026-11-17T09:30:00Z npm run dev` affiche le TD R5.DWeb-DI.05 du BUT3-G3.

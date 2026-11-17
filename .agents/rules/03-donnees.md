@@ -4,14 +4,15 @@
 
 | Donnée | Fichier | Lu par |
 |---|---|---|
-| Séances, matières, enseignants | `src/data/mmi1.ics`, `mmi2.ics`, `mmi3.ics` | `src/server/sources/planning-ics.ts` |
-| Étudiants et groupes | `src/data/Fiche Appel - … MMIn ….xlsx` (blocs « TD1 - G1 » avec NOM / Prénom) | `src/server/sources/fiches-appel.ts` |
-| Enseignants (nom, prénom, e-mail) | `src/data/ListeEnseignants.csv` (colonnes `NOM,Prénom,Email`) | `src/server/sources/liste-enseignants.ts` |
-| Photos des étudiants | `src/data/trombinoscopes/MMI1…3/NOM Prénom.jpg` | `src/server/sources/trombinoscopes.ts` |
-| Appels et historique | `.data/appels.json` (provisoire, non commité) | `src/server/repositories/appels.ts` |
+| Séances, matières, enseignants | `mmi1.ics`, `mmi2.ics`, `mmi3.ics` du dépôt GitHub [frederic-mora/edt-ics](https://github.com/frederic-mora/edt-ics/tree/main/ics), téléchargés directement (jamais copiés dans le projet) | `server/sources/planning-ics.ts` |
+| Étudiants et groupes | `data/Fiche Appel - … MMIn ….xlsx` (blocs « TD1 - G1 » avec NOM / Prénom) | `server/sources/fiches-appel.ts` |
+| Enseignants (nom, prénom, e-mail) | `data/ListeEnseignants.csv` (colonnes `NOM,Prénom,Email`) | `server/sources/liste-enseignants.ts` |
+| Photos des étudiants | `data/trombinoscopes/MMI1…3/NOM Prénom.jpg` | `server/sources/trombinoscopes.ts` |
+| Appels et historique | `.data/appels.json` (provisoire, non commité) | `server/repositories/appels.ts` |
 
 - Ces fichiers contiennent des **données réelles** : commités uniquement parce que le dépôt est privé (conditions en règle 05).
-- Les fichiers sont lus une fois par processus serveur ; relancer le serveur après les avoir remplacés.
+- Le planning est relu sur GitHub au plus toutes les **15 minutes** (`DUREE_CACHE_PLANNING_MS`, `server/repositories/seances.ts`). Si GitHub ne répond pas, le dernier planning chargé reste utilisé. `PLANNING_ICS_URL` (`.env.local`) permet de pointer vers un autre dossier d'ICS.
+- Les fichiers de `data/` sont lus une fois par processus serveur ; relancer le serveur après les avoir remplacés.
 - Titre d'une séance dans l'ICS : `<matière> <type> <enseignant(s)>\, <groupes>`, avec d'éventuels préfixes `[ANNULÉ]` / `[EVAL]`. Tout nouveau format rencontré doit être ajouté dans `analyserTitre`, pas contourné ailleurs.
 - Enseignants « NON AFFECTE », « A TROUVER » : séance sans enseignant.
 - Rapprochement planning ↔ liste des enseignants : identifiant `slug("NOM Prénom")` (ex. `mora-frederic`). Un enseignant du planning absent de la liste est gardé, sans e-mail.
@@ -62,9 +63,9 @@
 - Un étudiant qui n'est plus dans l'import est passé `actif = false`, pas supprimé (ses absences passées restent).
 - Import étudiants : depuis les fiches d'appel (un bloc par groupe). Le numéro étudiant n'y figure pas : en attendant, l'identifiant est dérivé du groupe, du nom et du prénom.
 
-## API
+## Mutations (pas d'API)
 
-- Route handlers dans `src/app/api/<ressource>/`, réponses JSON.
-- Le corps reçu est **validé** (schéma explicite) avant tout traitement ; réponse `400` avec message clair sinon.
-- Enregistrer un appel : `PUT /api/seances/{id}/appel` avec la liste complète des absences et retards ; le serveur calcule la différence, met à jour `absence` et écrit `absence_historique` dans **une seule transaction**.
-- Codes de réponse : `200`/`204` succès, `400` données invalides, `401` non identifié, `403` pas le droit, `404` introuvable, `409` appel verrouillé sans motif.
+- **Aucun route handler** (`app/api/`, `route.ts`) : le client modifie les données uniquement via des **Server Actions** de `server/actions/`.
+- Les arguments reçus par une Server Action sont typés `unknown` et **validés** (schéma explicite) avant tout traitement ; sinon résultat `{ ok: false, statut: 400, erreur }` avec un message clair.
+- Enregistrer un appel : `enregistrerAppelAction(seanceId, marques, motif)` avec la liste complète des absences et retards ; le serveur calcule la différence, met à jour `absence` et écrit `absence_historique` dans **une seule transaction**.
+- Codes d'erreur renvoyés dans `statut` : `400` données invalides, `401` non identifié, `403` pas le droit, `404` introuvable, `409` appel verrouillé sans motif.
