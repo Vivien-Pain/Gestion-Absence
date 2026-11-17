@@ -55,7 +55,9 @@ export async function getSeancesNonSaisies(enseignant: Enseignant, maintenant: D
     .reverse();
 }
 
-export type ResultatAppel = { ok: true } | { ok: false; erreur: string; motifRequis?: boolean };
+export type ResultatAppel =
+  | { ok: true }
+  | { ok: false; erreur: string; statut: 403 | 404 | 409 };
 
 /**
  * Enregistre l'appel complet d'une séance (opération idempotente, règle 02) :
@@ -69,14 +71,14 @@ export async function validerAppel(
   maintenant: Date,
 ): Promise<ResultatAppel> {
   const seance = await getSeance(seanceId);
-  if (!seance) return { ok: false, erreur: "Séance introuvable." };
+  if (!seance) return { ok: false, erreur: "Séance introuvable.", statut: 404 };
 
   const precedent = await getAppel(seanceId);
   if (!peutFaireAppel(enseignant, seance, precedent, maintenant)) {
-    return { ok: false, erreur: "Vous ne pouvez pas faire l'appel de cette séance." };
+    return { ok: false, erreur: "Vous ne pouvez pas faire l'appel de cette séance.", statut: 403 };
   }
   if (precedent && estVerrouille(seance, maintenant) && !motif?.trim()) {
-    return { ok: false, erreur: "Cet appel est verrouillé : indiquez un motif pour le modifier.", motifRequis: true };
+    return { ok: false, erreur: "Cet appel est verrouillé : indiquez un motif pour le modifier.", statut: 409 };
   }
 
   // On ne garde que les étudiants de la liste d'appel.

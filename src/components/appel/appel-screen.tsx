@@ -20,6 +20,7 @@ export function AppelScreen({ vue, vuesDuJour, etudiants, appel, verrouille }: D
           seanceId={vue.seance.id}
           etudiants={etudiants}
           marquesInitiales={appel?.marques ?? {}}
+          appelExistant={Boolean(appel)}
           verrouille={verrouille}
         />
       </div>
