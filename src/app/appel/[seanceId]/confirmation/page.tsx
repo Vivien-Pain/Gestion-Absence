@@ -1,35 +1,43 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Recap } from "@/components/appel/recap";
 import { AppHeader } from "@/components/layout/app-header";
-import { AUJOURDHUI, getSeance, intervenantConnecte, seances } from "@/lib/mock-data";
-
-export function generateStaticParams() {
-  return seances.map((s) => ({ seanceId: s.id }));
-}
+import { PageLoading } from "@/components/layout/page-loading";
+import { jourParis } from "@/lib/format";
+import { getSeance } from "@/server/repositories/seances";
+import { enseignantConnecte, maintenant } from "@/server/services/contexte";
+import { donneesRecap } from "@/server/services/ecrans";
 
 export const metadata: Metadata = { title: "Appel enregistré" };
 
-export default async function ConfirmationPage({
-  params,
-  searchParams,
-}: PageProps<"/appel/[seanceId]/confirmation">) {
+async function Confirmation({ params }: Pick<PageProps<"/appel/[seanceId]/confirmation">, "params">) {
   const { seanceId } = await params;
-  const seance = getSeance(seanceId);
+  const [enseignant, instant, seance] = await Promise.all([
+    enseignantConnecte(),
+    maintenant(),
+    getSeance(decodeURIComponent(seanceId)),
+  ]);
   if (!seance) notFound();
+
+  const donnees = await donneesRecap(seance, enseignant, instant);
+  // Pas encore d'appel pour cette séance : retour à la saisie.
+  if (!donnees) redirect(`/appel/${encodeURIComponent(seance.id)}`);
 
   return (
     <>
-      <AppHeader intervenant={intervenantConnecte} jour={AUJOURDHUI} />
+      <AppHeader enseignant={enseignant} jour={jourParis(instant)} />
       <main className="mx-auto w-full max-w-5xl px-4 py-6 md:px-6 md:py-12">
-        <Suspense fallback={<div className="h-96 rounded-2xl border border-line bg-surface" />}>
-          <Recap
-            seance={seance}
-            searchParams={searchParams as Promise<{ absents?: string; retards?: string }>}
-          />
-        </Suspense>
+        <Recap {...donnees} />
       </main>
     </>
+  );
+}
+
+export default function ConfirmationPage({ params }: PageProps<"/appel/[seanceId]/confirmation">) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <Confirmation params={params} />
+    </Suspense>
   );
 }

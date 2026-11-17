@@ -1,26 +1,15 @@
 import { Badge, ButtonLink, CheckIcon, PencilIcon, Stat } from "@/components/ui";
-import { horaire, nomComplet } from "@/lib/format";
-import { getEtudiants, getProchaineSeance } from "@/lib/mock-data";
-import type { Seance } from "@/lib/types";
+import { heureParis, horaire, libelleType, nomComplet } from "@/lib/format";
+import type { DonneesRecap } from "@/server/services/ecrans";
 
-interface RecapProps {
-  seance: Seance;
-  searchParams: Promise<{ absents?: string; retards?: string }>;
-}
-
-function ids(valeur?: string): Set<string> {
-  return new Set((valeur ?? "").split(",").filter(Boolean));
-}
-
-/** Récapitulatif après validation (lit les absents/retards dans l'URL en attendant l'API). */
-export async function Recap({ seance, searchParams }: RecapProps) {
-  const params = await searchParams;
-  const etudiants = getEtudiants(seance.id);
-  const absents = ids(params.absents);
-  const retards = ids(params.retards);
-  const marques = etudiants.filter((e) => absents.has(e.id) || retards.has(e.id));
-  const presents = etudiants.length - marques.length;
-  const prochaine = getProchaineSeance(seance.id);
+/** Récapitulatif après validation d'un appel. */
+export function Recap({ vue, absents, retards, total, prochaine }: DonneesRecap) {
+  const { seance, groupes } = vue;
+  const presents = total - absents.length - retards.length;
+  const marques = [
+    ...absents.map((e) => ({ etudiant: e, statut: "absent" as const })),
+    ...retards.map((e) => ({ etudiant: e, statut: "retard" as const })),
+  ].sort((a, b) => a.etudiant.nom.localeCompare(b.etudiant.nom, "fr"));
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -30,25 +19,25 @@ export async function Recap({ seance, searchParams }: RecapProps) {
             <CheckIcon width={28} height={28} />
           </span>
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-bold">Absences enregistrées</h1>
+            <h1 className="text-2xl font-bold">Appel enregistré</h1>
             <p className="text-sm text-ink-muted">
-              {seance.code} {seance.matiere} · {seance.groupe} · {horaire(seance)}
+              {seance.matiere} · {libelleType(seance.type)} · {groupes} · {horaire(seance)}
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-3">
           <Stat value={presents} label={presents > 1 ? "présents" : "présent"} />
-          <Stat value={absents.size} label={absents.size > 1 ? "absents" : "absent"} tone="absent" />
-          <Stat value={retards.size} label={retards.size > 1 ? "retards" : "retard"} tone="retard" />
+          <Stat value={absents.length} label={absents.length > 1 ? "absents" : "absent"} tone="absent" />
+          <Stat value={retards.length} label={retards.length > 1 ? "retards" : "retard"} tone="retard" />
         </div>
 
         {marques.length > 0 ? (
           <ul className="flex flex-col">
-            {marques.map((e) => (
-              <li key={e.id} className="flex min-h-12 items-center justify-between gap-3 border-b border-line">
-                <span className="font-medium">{nomComplet(e)}</span>
-                {absents.has(e.id) ? <Badge tone="absent">Absent</Badge> : <Badge tone="retard">Retard</Badge>}
+            {marques.map(({ etudiant, statut }) => (
+              <li key={etudiant.id} className="flex min-h-12 items-center justify-between gap-3 border-b border-line">
+                <span className="font-medium">{nomComplet(etudiant)}</span>
+                {statut === "absent" ? <Badge tone="absent">Absent</Badge> : <Badge tone="retard">Retard</Badge>}
               </li>
             ))}
           </ul>
@@ -57,7 +46,7 @@ export async function Recap({ seance, searchParams }: RecapProps) {
         )}
 
         <div className="flex flex-wrap gap-3">
-          <ButtonLink href={`/appel/${seance.id}`} variant="secondary" size="lg">
+          <ButtonLink href={`/appel/${encodeURIComponent(seance.id)}`} variant="secondary" size="lg">
             <PencilIcon />
             Modifier l&apos;appel
           </ButtonLink>
@@ -72,15 +61,16 @@ export async function Recap({ seance, searchParams }: RecapProps) {
           <div className="flex flex-col gap-1 rounded-2xl bg-surface-sunken p-5">
             <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Prochain cours</span>
             <span className="font-semibold">
-              {prochaine.debut} · {prochaine.code} {prochaine.matiere}
+              {heureParis(prochaine.seance.debut)} · {prochaine.seance.matiere} · {libelleType(prochaine.seance.type)}
             </span>
             <span className="text-sm text-ink-soft">
-              {prochaine.groupe} · Salle {prochaine.salle}
+              {prochaine.groupes}
+              {prochaine.seance.salle && ` · Salle ${prochaine.seance.salle}`}
             </span>
           </div>
         )}
         <p className="text-sm text-ink-muted">
-          Modification libre jusqu&apos;à ce soir 23:59. Ensuite, un motif sera demandé.
+          Modification libre jusqu&apos;à 23:59 le jour du cours. Ensuite, un motif est demandé.
         </p>
       </aside>
     </div>

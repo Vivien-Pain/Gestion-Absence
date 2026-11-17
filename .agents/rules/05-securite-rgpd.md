@@ -2,6 +2,8 @@
 
 ## Identification sans mot de passe
 
+> Provisoire : en attendant le lien magique, l'enseignant connecté est fixé par `DEMO_ENSEIGNANT` (`src/server/services/contexte.ts`). À ne pas déployer en l'état.
+
 - Connexion par **lien magique** envoyé à l'e-mail de l'enseignant, puis **appareil reconnu** par cookie.
 - Jetons générés avec un générateur **cryptographique** (32 octets minimum) ; seul leur **hash SHA-256** est stocké en base.
 - Lien magique : **usage unique**, valable **15 minutes**.
@@ -27,6 +29,7 @@
 - Toute modification d'absence est **tracée** (`absence_historique`).
 - Durée de conservation et accès à valider avec l'université ; ne rien coder qui conserve indéfiniment sans décision.
 - **Jamais de vraies données d'étudiants** dans le dépôt, les tests, les captures ou les données de démonstration : uniquement des noms fictifs.
+- Les fichiers de `src/data/` (fiches d'appel, plannings) et `.data/` restent **en local** : ils sont listés dans `.gitignore` et ne doivent pas être poussés.
 - Les exports (CSV) sont réservés aux admins et ne contiennent que les colonnes nécessaires.
 
 ## Secrets

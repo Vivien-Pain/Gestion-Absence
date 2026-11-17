@@ -1,7 +1,7 @@
 import { Avatar, ToggleButton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { initiales, nomComplet } from "@/lib/format";
-import type { Etudiant, Statut } from "@/lib/types";
+import type { Etudiant, Statut, StatutMarque } from "@/types";
 
 const fonds: Record<Statut, string> = {
   present: "border-line bg-surface",
@@ -12,7 +12,7 @@ const fonds: Record<Statut, string> = {
 interface StudentRowProps {
   etudiant: Etudiant;
   statut: Statut;
-  onChange: (statut: Exclude<Statut, "present">) => void;
+  onChange: (statut: StatutMarque) => void;
 }
 
 export function StudentRow({ etudiant, statut, onChange }: StudentRowProps) {
@@ -21,7 +21,10 @@ export function StudentRow({ etudiant, statut, onChange }: StudentRowProps) {
   return (
     <li className={cn("flex min-h-16 items-center gap-2 rounded-xl border py-2 pl-3 pr-2 transition-colors", fonds[statut])}>
       <Avatar initiales={initiales(etudiant)} statut={statut} />
-      <span className="min-w-0 flex-1 text-sm font-medium leading-snug">{nom}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-sm font-medium leading-snug">{nom}</span>
+        <span className="text-xs text-ink-muted">{etudiant.groupeId.split("-")[1]}</span>
+      </span>
       <ToggleButton tone="absent" pressed={statut === "absent"} aria-label={`${nom} absent`} onClick={() => onChange("absent")}>
         Absent
       </ToggleButton>

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import type { Statut } from "@/lib/types";
+import type { Statut } from "@/types";
 
 const tones: Record<Statut, string> = {
   present: "bg-avatar text-ink-muted",

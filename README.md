@@ -365,36 +365,37 @@ Tons sourds, pas de couleurs néon. Ces valeurs sont à déclarer comme tokens d
 
 ## 14. Installation
 
-Étapes prévues une fois le projet initialisé :
+Stack : **Next.js 16 (full stack) + TypeScript + Tailwind CSS v4**.
 
 ```bash
 # 1. Dépendances
-composer install
 npm install
 
-# 2. Configuration (.env.local)
-DATABASE_URL="mysql://user:motdepasse@127.0.0.1:3306/absences?serverVersion=8.0"
-PLANNING_ICS_URL="https://…/planning.ics"
-MAILER_DSN="smtp://…"
+# 2. Données sources (non commitées, à récupérer en local) dans src/data/ :
+#    mmi1.ics, mmi2.ics, mmi3.ics
+#    Fiche Appel - TD TP - MMI1 … .xlsx, MMI2 …, MMI3 …
 
-# 3. Base de données
-php bin/console doctrine:database:create
-php bin/console doctrine:migrations:migrate
-
-# 4. Import des données
-php bin/console app:import-intervenants intervenants.csv
-php bin/console app:import-etudiants etudiants.csv
-php bin/console app:sync-planning
-
-# 5. Lancer
-symfony serve
-npm run watch
+# 3. Lancer
+npm run dev          # http://localhost:3000
 ```
 
-Cron de synchronisation :
+Variables d'environnement facultatives (`.env.local`) :
 
-```
-*/15 * * * * php /chemin/vers/presences/bin/console app:sync-planning
+| Variable | Rôle | Défaut |
+|---|---|---|
+| `DEMO_ENSEIGNANT` | Enseignant « connecté » tant que le lien magique n'existe pas (libellé du planning) | `MORA Frédéric` |
+| `DEMO_MAINTENANT` | Simuler un autre instant (ISO 8601), pour tester un cours précis | heure réelle |
+
+Exemple : `DEMO_MAINTENANT=2026-11-17T09:30:00Z npm run dev` affiche le TD R5.DWeb-DI.05 du BUT3-G3.
+
+Les appels sont enregistrés dans `.data/appels.json` (provisoire, en attendant MySQL).
+
+Vérifications avant de rendre :
+
+```bash
+npm run lint
+npm run build
+bash .agents/skills/mobile-first-tailwind/scripts/check.sh
 ```
 
 ## 15. Feuille de route
