@@ -1,7 +1,7 @@
 import "server-only";
 import { jourParis } from "@/lib/format";
-import type { Enseignant, Seance } from "@/types";
-import { lirePlanning, versEnseignant } from "@/server/sources/planning-ics";
+import type { Seance } from "@/types";
+import { lirePlanning } from "@/server/sources/planning-ics";
 
 // Chargé une fois par processus serveur. À remplacer par la base de données (règle 03).
 let cache: Promise<Seance[]> | null = null;
@@ -27,15 +27,4 @@ export async function getSeancesDuJour(enseignantId: string, jour: string): Prom
 export async function getJoursEnseignant(enseignantId: string): Promise<string[]> {
   const jours = new Set((await getSeancesEnseignant(enseignantId)).map((s) => jourParis(s.debut)));
   return Array.from(jours).sort();
-}
-
-export async function getEnseignants(): Promise<Enseignant[]> {
-  const libelles = new Set((await getSeances()).flatMap((s) => s.enseignants));
-  return Array.from(libelles)
-    .map(versEnseignant)
-    .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-}
-
-export async function getEnseignant(id: string): Promise<Enseignant | undefined> {
-  return (await getEnseignants()).find((e) => e.id === id);
 }

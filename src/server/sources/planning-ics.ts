@@ -86,7 +86,7 @@ export function versEnseignant(libelle: string): Enseignant {
   const mots = libelle.split(" ");
   const nomMots: string[] = [];
   while (mots.length > 1 && /^[A-ZÀ-ÖØ-Þ'-]+$/.test(mots[0])) nomMots.push(mots.shift() as string);
-  return { id: slug(libelle), nom: nomMots.join(" "), prenom: mots.join(" "), libellePlanning: libelle };
+  return { id: slug(libelle), nom: nomMots.join(" "), prenom: mots.join(" "), libellePlanning: libelle, email: null };
 }
 
 interface TitreAnalyse {

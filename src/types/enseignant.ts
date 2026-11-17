@@ -5,4 +5,6 @@ export interface Enseignant {
   prenom: string;
   /** Libellé tel qu'écrit dans le planning : « MORA Frédéric » */
   libellePlanning: string;
+  /** E-mail de la liste des enseignants (lien magique) ; null si l'enseignant n'y figure pas. */
+  email: string | null;
 }

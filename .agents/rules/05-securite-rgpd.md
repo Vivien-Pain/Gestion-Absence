@@ -25,7 +25,12 @@
 ## Données personnelles (RGPD)
 
 - Les absences et retards sont des **données personnelles** d'étudiants.
-- Ne collecter que le nécessaire : nom, prénom, numéro étudiant, groupes, absences. Pas de photo, pas de géolocalisation.
+- Ne collecter que le nécessaire : nom, prénom, numéro étudiant, groupes, absences, et la photo du trombinoscope (aide à reconnaître les étudiants pendant l'appel). Pas de géolocalisation.
+- **Photos des étudiants** :
+  - lues depuis `src/data/trombinoscopes/MMIn/` (jamais commitées, jamais dans `public/`) ;
+  - servies **uniquement** par `GET /api/seances/{seanceId}/etudiants/{etudiantId}/photo`, qui vérifie que l'enseignant peut faire l'appel de la séance **et** que l'étudiant est sur sa liste ;
+  - réponse `Cache-Control: private` (jamais de cache partagé) ; le chemin du fichier ne quitte jamais le serveur ;
+  - jamais dans un export, une capture ou des données de démonstration.
 - Toute modification d'absence est **tracée** (`absence_historique`).
 - Durée de conservation et accès à valider avec l'université ; ne rien coder qui conserve indéfiniment sans décision.
 - **Jamais de vraies données d'étudiants** dans le dépôt, les tests, les captures ou les données de démonstration : uniquement des noms fictifs.

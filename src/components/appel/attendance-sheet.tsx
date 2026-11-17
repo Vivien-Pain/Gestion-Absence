@@ -87,6 +87,11 @@ export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, verroui
               key={etudiant.id}
               etudiant={etudiant}
               statut={marques[etudiant.id] ?? "present"}
+              photo={
+                etudiant.photo
+                  ? `/api/seances/${encodeURIComponent(seanceId)}/etudiants/${encodeURIComponent(etudiant.id)}/photo`
+                  : undefined
+              }
               onChange={(statut) => basculer(etudiant.id, statut)}
             />
           ))}

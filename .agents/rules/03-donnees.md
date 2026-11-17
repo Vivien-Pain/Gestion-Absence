@@ -6,12 +6,16 @@
 |---|---|---|
 | Séances, matières, enseignants | `src/data/mmi1.ics`, `mmi2.ics`, `mmi3.ics` | `src/server/sources/planning-ics.ts` |
 | Étudiants et groupes | `src/data/Fiche Appel - … MMIn ….xlsx` (blocs « TD1 - G1 » avec NOM / Prénom) | `src/server/sources/fiches-appel.ts` |
+| Enseignants (nom, prénom, e-mail) | `src/data/ListeEnseignants.csv` (colonnes `NOM,Prénom,Email`) | `src/server/sources/liste-enseignants.ts` |
+| Photos des étudiants | `src/data/trombinoscopes/MMI1…3/NOM Prénom.jpg` | `src/server/sources/trombinoscopes.ts` |
 | Appels et historique | `.data/appels.json` (provisoire, non commité) | `src/server/repositories/appels.ts` |
 
 - Ces fichiers contiennent des **données réelles** : ils ne doivent pas être commités (règle 05).
 - Les fichiers sont lus une fois par processus serveur ; relancer le serveur après les avoir remplacés.
 - Titre d'une séance dans l'ICS : `<matière> <type> <enseignant(s)>\, <groupes>`, avec d'éventuels préfixes `[ANNULÉ]` / `[EVAL]`. Tout nouveau format rencontré doit être ajouté dans `analyserTitre`, pas contourné ailleurs.
 - Enseignants « NON AFFECTE », « A TROUVER » : séance sans enseignant.
+- Rapprochement planning ↔ liste des enseignants : identifiant `slug("NOM Prénom")` (ex. `mora-frederic`). Un enseignant du planning absent de la liste est gardé, sans e-mail.
+- Rapprochement fiche d'appel ↔ photo : mots du nom et du prénom sans accents, sans ordre, suffixe « - CA » (alternants) ignoré (`clePhoto`). Un étudiant sans photo garde ses initiales.
 
 
 ## Base de données
