@@ -8,8 +8,9 @@ import { PageLoading } from "@/components/layout/page-loading";
 import { SessionItem } from "@/components/seances/session-item";
 import { ButtonLink, ChevronLeftIcon } from "@/components/ui";
 import { jourParis } from "@/lib/format";
-import { enseignantConnecte, maintenant } from "@/server/services/contexte";
-import { donneesMesCours } from "@/server/services/ecrans";
+import { enseignantConnecte } from "@/server/enseignants";
+import { maintenant } from "@/server/heure";
+import { donneesMesCours } from "@/server/ecrans";
 
 export const metadata: Metadata = { title: "Mes cours" };
 

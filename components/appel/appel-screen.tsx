@@ -1,5 +1,5 @@
 import { SessionItem } from "@/components/seances/session-item";
-import type { DonneesEcranAppel } from "@/server/services/ecrans";
+import type { DonneesEcranAppel } from "@/server/ecrans";
 import { AttendanceSheet } from "./attendance-sheet";
 import { CourseCard } from "./course-card";
 

@@ -1,6 +1,6 @@
 # 01 — Structure du projet
 
-## Arborescence cible
+## Arborescence
 
 Structure Next.js **sans dossier `src/`** : tout est à la racine du projet.
 
@@ -8,49 +8,45 @@ Structure Next.js **sans dossier `src/`** : tout est à la racine du projet.
 .
 ├── app/                         # Routes Next.js uniquement (pages, layouts) — aucun dossier api/
 │   ├── page.tsx                 # Redirige vers /dashboard
-│   ├── connexion/               # Demande et vérification du lien magique
-│   ├── dashboard/               # Espace enseignant
-│   │   ├── page.tsx             # Appel du cours en cours
-│   │   ├── cours/               # Mes cours (par jour, non saisis, remplacement)
-│   │   └── appel/[seanceId]/    # Saisie et confirmation d'un appel
-│   └── admin/                   # (à venir) Espace administration / scolarité
-│       ├── enseignants/
-│       ├── etudiants/
-│       ├── groupes/
-│       ├── matieres/
-│       ├── seances/             # Séances du planning, correspondances non reconnues
-│       └── absences/            # Consultation, justification, export
+│   ├── connexion/               # Demande du lien magique
+│   └── dashboard/               # Espace enseignant
+│       ├── page.tsx             # Appel du cours en cours
+│       ├── cours/               # Mes cours (par jour, non saisis, remplacement)
+│       └── appel/[seanceId]/    # Saisie et confirmation d'un appel
 ├── components/
 │   ├── ui/                      # Composants génériques sans logique métier
 │   ├── layout/                  # En-têtes, navigation, logo
-│   └── <domaine>/               # appel, cours, etudiants, enseignants, matieres, groupes, absences, connexion
-├── data/                        # Sources locales : fiches d'appel Excel, ListeEnseignants.csv, trombinoscopes/ (données réelles, dépôt privé uniquement)
-├── server/                      # Code exécuté uniquement côté serveur
-│   ├── sources/                 # Lecture des sources (planning ICS sur GitHub, fichiers de data/)
-│   ├── repositories/            # Accès aux données : un fichier par entité
-│   ├── services/                # Règles métier (appel), contexte (heure, enseignant), données des écrans
-│   ├── actions/                 # Server Actions : seul moyen pour le client de modifier des données
-│   ├── db/                      # (à venir) client base de données, migrations
-│   └── auth/                    # (à venir) session, appareil reconnu, droits
-├── types/                       # Types du domaine : un fichier par entité
+│   └── <domaine>/               # appel, cours, seances, connexion
+├── server/                      # Code exécuté uniquement côté serveur : un fichier = un module
+│   ├── enseignants.ts           # Qui est le prof ? (liste, identifiant, prof connecté)
+│   ├── heure.ts                 # Quelle heure est-il ? (maintenant, en cours, verrouillé, dates ICS)
+│   ├── planning.ts              # Quel cours ? (ICS, croisement prof + heure → séance → liste d'appel)
+│   ├── etudiants.ts             # Étudiants des groupes et photos (fiches d'appel, trombinoscopes)
+│   ├── absences.ts              # Stockage des absences et retards + règles de l'appel
+│   ├── ecrans.ts                # Données prêtes à afficher pour chaque page
+│   └── actions.ts               # Server Actions : seul moyen pour le client de modifier des données
+├── types.ts                     # Types du domaine
 ├── lib/                         # Utilitaires purs, utilisables partout (cn, format)
-└── public/                      # Fichiers statiques publics (jamais de donnée personnelle)
+├── data/                        # Sources locales (données réelles, dépôt privé uniquement)
+└── schema.sql                   # Schéma de la future base MySQL
 ```
 
 ## Règles
 
-1. **`app/` ne contient que des pages et layouts.** Pas de route handler (`route.ts`) ni de dossier `app/api/` : les mutations passent par des Server Actions (`server/actions/`), les lectures par les pages. Une page récupère les données, puis délègue l'affichage à des composants. Pas de logique métier ni de gros balisage dans `page.tsx`.
-2. **Un dossier par domaine** dans `components/`, `server/repositories/` et `types/`, avec les **mêmes noms** : `etudiants`, `enseignants`, `matieres`, `groupes`, `seances`, `appels`, `absences`.
-3. **`components/ui/`** : uniquement des composants réutilisables qui ignorent le métier (pas de `Etudiant`, pas de `Seance` dans leurs props). Chaque composant est exporté dans `components/ui/index.ts`.
-4. **`server/`** : chaque fichier commence par `import "server-only";` et n'est jamais importé depuis un composant client. Seule exception : `server/actions/`, qui commence par `"use server";` et que les composants client peuvent appeler.
-5. **Accès aux données uniquement via `server/repositories/`.** Une page ou un service n'écrit jamais de requête SQL directement.
-6. **Règles métier uniquement dans `server/services/`** (validation d'un appel, verrouillage, remplacement…). Les composants ne font qu'afficher et envoyer.
-7. **`lib/`** : fonctions pures, sans accès réseau ni base. Pas de code spécifique à un écran.
-8. **Imports** avec l'alias `@/` (`@/components/ui`, `@/server/services/appel`), jamais de chemins relatifs qui remontent (`../../`).
-9. **Un composant par fichier**, nom de fichier en `kebab-case.tsx`, composant exporté en `PascalCase`.
-10. **Les composants ne chargent pas de données.** Les pages appellent `server/services/ecrans.ts` (ou un repository) puis passent le résultat aux composants.
+1. **`app/` ne contient que des pages et layouts.** Pas de route handler (`route.ts`) ni de dossier `app/api/`. Une page lit l'enseignant (`server/enseignants.ts`) et l'heure (`server/heure.ts`), récupère ses données via `server/ecrans.ts` ou `server/planning.ts`, puis délègue l'affichage à des composants.
+2. **Un module serveur = un fichier = une question** (voir l'arborescence). Avant de créer un nouveau fichier dans `server/`, vérifier qu'aucun module existant ne répond déjà à la question. Pas de sous-dossiers tant qu'un module ne dépasse pas ~300 lignes.
+3. **Sens des dépendances** : `enseignants`, `heure` et `etudiants` ne dépendent d'aucun autre module serveur ; `planning` les utilise ; `absences` utilise `planning` ; `ecrans` et `actions` assemblent le tout. Jamais d'import dans l'autre sens.
+4. **`components/ui/`** : uniquement des composants réutilisables qui ignorent le métier. Chaque composant est exporté dans `components/ui/index.ts`.
+5. **`server/`** : chaque fichier commence par `import "server-only";` et n'est jamais importé depuis un composant client. Seule exception : `server/actions.ts`, qui commence par `"use server";`.
+6. **Stockage uniquement dans `server/absences.ts`** : le passage de `.data/appels.json` à MySQL ne doit modifier que ce fichier.
+7. **Règles métier côté serveur** (validation d'un appel, verrouillage, remplacement…). Les composants ne font qu'afficher et envoyer.
+8. **Types du domaine dans `types.ts`**, réutilisés partout.
+9. **`lib/`** : fonctions pures, sans accès réseau ni disque.
+10. **Imports** avec l'alias `@/` (`@/components/ui`, `@/server/planning`), jamais de chemins relatifs qui remontent (`../../`).
+11. **Un composant par fichier**, nom de fichier en `kebab-case.tsx`, composant exporté en `PascalCase`.
+12. **Les composants ne chargent pas de données.**
 
-## État actuel → cible
+## À venir
 
-- Le planning vient du dépôt GitHub de F. Mora, les autres données des fichiers de `data/` (lus par `server/sources/`), et les appels sont stockés dans `.data/appels.json` (non commité). Le passage à MySQL (règle 03) ne doit modifier que `server/repositories/`.
-- `server/auth/` et `app/admin/` restent à créer.
+- Identification par lien magique : dans `server/enseignants.ts` (`enseignantConnecte()` lira le cookie de l'appareil), avec les tables `lien_connexion` et `appareil`.
+- Espace admin / scolarité (`app/admin/`) : justifications, export CSV.

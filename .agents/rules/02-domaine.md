@@ -81,4 +81,4 @@ Seance 1 ──── 0..1 Appel 1 ──── n Absence n ──── 1 Etudi
 12. Une séance disparue du planning est marquée **annulée**, jamais supprimée (on garde les appels déjà faits).
 13. Une séance annulée n'apparaît plus dans « Mes cours » et ne peut plus recevoir d'appel.
 
-Les délais (15 min, 23:59, rappel des appels non faits sur 14 jours) sont des constantes de `server/services/appel.ts`, jamais écrites en dur ailleurs.
+Les délais (15 min, 23:59, rappel des appels non faits sur 14 jours) sont des constantes de `server/heure.ts`, jamais écrites en dur ailleurs.

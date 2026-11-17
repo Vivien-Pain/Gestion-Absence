@@ -5,11 +5,11 @@ import { AppelScreen } from "@/components/appel/appel-screen";
 import { AppHeader } from "@/components/layout/app-header";
 import { PageLoading } from "@/components/layout/page-loading";
 import { jourParis } from "@/lib/format";
-import { getAppel } from "@/server/repositories/appels";
-import { getSeance } from "@/server/repositories/seances";
-import { peutFaireAppel } from "@/server/services/appel";
-import { enseignantConnecte, maintenant } from "@/server/services/contexte";
-import { donneesEcranAppel } from "@/server/services/ecrans";
+import { getAppel, peutFaireAppel } from "@/server/absences";
+import { donneesEcranAppel } from "@/server/ecrans";
+import { enseignantConnecte } from "@/server/enseignants";
+import { maintenant } from "@/server/heure";
+import { getSeance } from "@/server/planning";
 
 export const metadata: Metadata = { title: "Faire l'appel" };
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { Button, CheckIcon, SearchIcon, TextField } from "@/components/ui";
 import { nomComplet, pluriel } from "@/lib/format";
-import { enregistrerAppelAction } from "@/server/actions/appel";
+import { enregistrerAppelAction } from "@/server/actions";
 import type { Etudiant, Marques, StatutMarque } from "@/types";
 import { StudentRow } from "./student-row";
 

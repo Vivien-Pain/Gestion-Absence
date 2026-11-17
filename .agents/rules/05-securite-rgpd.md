@@ -2,7 +2,7 @@
 
 ## Identification sans mot de passe
 
-> Provisoire : en attendant le lien magique, l'enseignant connecté est fixé par `DEMO_ENSEIGNANT` (`server/services/contexte.ts`). À ne pas déployer en l'état.
+> Provisoire : en attendant le lien magique, l'enseignant connecté est fixé par `DEMO_ENSEIGNANT` (`enseignantConnecte()`, `server/enseignants.ts`). À ne pas déployer en l'état.
 
 - Connexion par **lien magique** envoyé à l'e-mail de l'enseignant, puis **appareil reconnu** par cookie.
 - Jetons générés avec un générateur **cryptographique** (32 octets minimum) ; seul leur **hash SHA-256** est stocké en base.
@@ -43,5 +43,5 @@
 
 ## Secrets
 
-- Accès base, configuration e-mail : uniquement dans `.env.local` (jamais commité). Seule exception : l'URL **publique** du planning (dépôt GitHub de F. Mora), valeur par défaut dans `server/sources/planning-ics.ts`.
+- Accès base, configuration e-mail : uniquement dans `.env.local` (jamais commité). Seule exception : l'URL **publique** du planning (dépôt GitHub de F. Mora), valeur par défaut dans `server/planning.ts`.
 - Aucune clé ni URL privée écrite en dur dans le code.

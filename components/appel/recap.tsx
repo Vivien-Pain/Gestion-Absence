@@ -1,6 +1,6 @@
 import { Badge, ButtonLink, CheckIcon, PencilIcon, Stat } from "@/components/ui";
 import { heureParis, horaire, libelleType, nomComplet } from "@/lib/format";
-import type { DonneesRecap } from "@/server/services/ecrans";
+import type { DonneesRecap } from "@/server/ecrans";
 
 /** Récapitulatif après validation d'un appel. */
 export function Recap({ vue, absents, retards, total, prochaine }: DonneesRecap) {
