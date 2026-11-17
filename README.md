@@ -372,7 +372,7 @@ Stack : **Next.js 16 (full stack) + TypeScript + Tailwind CSS v4**.
 # 1. Dépendances
 npm install
 
-# 2. Données sources (non commitées, à récupérer en local) dans src/data/ :
+# 2. Données sources dans src/data/ (réelles, dépôt privé uniquement, voir règle 05) :
 #    mmi1.ics, mmi2.ics, mmi3.ics
 #    Fiche Appel - TD TP - MMI1 … .xlsx, MMI2 …, MMI3 …
 #    ListeEnseignants.csv (NOM,Prénom,Email)
