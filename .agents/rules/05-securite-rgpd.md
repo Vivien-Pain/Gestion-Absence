@@ -1,0 +1,35 @@
+# 05 — Sécurité et RGPD
+
+## Identification sans mot de passe
+
+- Connexion par **lien magique** envoyé à l'e-mail de l'enseignant, puis **appareil reconnu** par cookie.
+- Jetons générés avec un générateur **cryptographique** (32 octets minimum) ; seul leur **hash SHA-256** est stocké en base.
+- Lien magique : **usage unique**, valable **15 minutes**.
+- Cookie appareil : `HttpOnly`, `Secure`, `SameSite=Lax`, révocable par un admin.
+- Réponse identique que l'e-mail existe ou non (aucune énumération des comptes).
+- Limiter le nombre de demandes de lien par e-mail et par adresse IP.
+- Interdit : identifiant ou jeton dans une URL permanente, mot de passe, connexion par simple QR code.
+
+## Rôles et droits
+
+| Rôle | Peut |
+|---|---|
+| **Enseignant** (titulaire ou vacataire) | Voir ses séances ; faire et modifier l'appel de ses séances ; faire l'appel d'une séance en cours qu'il remplace |
+| **Admin / scolarité** | Tout ce qui précède ; gérer enseignants, étudiants, groupes, matières ; corriger les correspondances du planning ; justifier des absences ; révoquer des appareils ; exporter |
+
+- **Chaque** route serveur vérifie l'identité **et** le droit sur la ressource demandée (ne jamais se fier à ce que l'interface masque).
+- Un enseignant ne voit jamais les absences d'une séance qui ne le concerne pas.
+
+## Données personnelles (RGPD)
+
+- Les absences et retards sont des **données personnelles** d'étudiants.
+- Ne collecter que le nécessaire : nom, prénom, numéro étudiant, groupes, absences. Pas de photo, pas de géolocalisation.
+- Toute modification d'absence est **tracée** (`absence_historique`).
+- Durée de conservation et accès à valider avec l'université ; ne rien coder qui conserve indéfiniment sans décision.
+- **Jamais de vraies données d'étudiants** dans le dépôt, les tests, les captures ou les données de démonstration : uniquement des noms fictifs.
+- Les exports (CSV) sont réservés aux admins et ne contiennent que les colonnes nécessaires.
+
+## Secrets
+
+- URL du planning, accès base, configuration e-mail : uniquement dans `.env.local` (jamais commité).
+- Aucune clé ni URL privée écrite en dur dans le code.
