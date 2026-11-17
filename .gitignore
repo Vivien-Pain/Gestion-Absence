@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# données locales (appels enregistrés, données personnelles)
+/.data/
+# fichiers sources avec données réelles (fiches d'appel, plannings) : à garder en local
+/src/data/

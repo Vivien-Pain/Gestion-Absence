@@ -7,9 +7,9 @@
 | **Étudiant** | Personne inscrite, appartient à plusieurs groupes (promo, TD, TP) | `Etudiant` / `etudiant` |
 | **Enseignant** | Personne qui fait cours : titulaire **ou vacataire** | `Enseignant` / `enseignant` |
 | **Matière** | Ressource ou module, ex. `R3.01 Développement web` (code + libellé) | `Matiere` / `matiere` |
-| **Promo** | Une année du BUT : `BUT1`, `BUT2`, `BUT3` | `Groupe` de type `promo` |
-| **Groupe de TD** | 2 par promo : `TD1`, `TD2` | `Groupe` de type `td` |
-| **Groupe de TP** | 4 par promo : `TP1` à `TP4` | `Groupe` de type `tp` |
+| **Promo** | Une année du BUT : `BUT1`, `BUT2`, `BUT3` | `annee` (1, 2, 3) |
+| **Groupe** | Groupe de TP d'une promo, nommé comme dans le planning : `BUT2-G3` | `Groupe` / `groupe` |
+| **TD** | Réunion de deux groupes (TD1 = G1 + G2) | `Groupe.td` |
 | **Séance** (le « cours ») | Un créneau du planning : matière, enseignant, groupes, salle, début, fin | `Seance` / `seance` |
 | **Appel** | Le fait d'avoir fait l'appel pour une séance (un seul par séance) | `Appel` / `appel` |
 | **Absence** | Un étudiant absent à une séance | type `absent` |
@@ -18,36 +18,25 @@
 | **Justification** | Absence ou retard justifié, géré par la scolarité | `justifiee` |
 
 - Dans l'interface, on dit « cours » ; dans le code et la base, on dit **séance**.
-- Les données de démo actuelles notent les groupes `TP2`, `TD1` sans l'année : à corriger en `BUT2-TP2`… quand elles sont modifiées.
-- Le code de départ utilise `Intervenant` : le renommer en `Enseignant` lors de la prochaine modification du fichier concerné. Ne plus créer de nouveau code avec `Intervenant`.
+- Ne jamais utiliser `Intervenant` : le terme est **enseignant**.
 - Pas d'anglais pour les entités métier (`Student`, `Teacher`, `Course`…) : le domaine est en français.
 
 ## Organisation des groupes
 
-Les étudiants sont répartis par **année de BUT**, puis en **TD**, puis en **TP** :
+Source de vérité : les plannings ICS et les fiches d'appel de `src/data/`.
 
-```
-BUT1 / BUT2 / BUT3            (promo : 3 au total)
-├── TD1
-│   ├── TP1
-│   └── TP2
-└── TD2
-    ├── TP3
-    └── TP4
-```
+| Promo | Groupes | TD1 | TD2 |
+|---|---|---|---|
+| BUT1 | G1, G2, G3, G4 | G1 + G2 | G3 + G4 |
+| BUT2 | G1, G2, G3 | G1 + G2 | G3 |
+| BUT3 | G1, G2, G3 | G1 + G2 | G3 |
 
-- Chaque promo a **2 groupes de TD** et **4 groupes de TP** ; chaque TD contient **2 TP** (TD1 = TP1 + TP2, TD2 = TP3 + TP4).
-- Soit **3 promos, 6 TD et 12 TP** au total.
-- Un étudiant appartient à **exactement une promo, un TD et un TP**, cohérents entre eux (son TP est dans son TD, son TD dans sa promo).
-- Les noms `TD1` ou `TP2` ne sont **pas uniques** seuls : un groupe est toujours identifié avec son année. Code unique : `BUT2-TD1`, `BUT2-TP3`. Affichage : « BUT 2 · TP3 ».
-- La liste d'appel dépend du type de séance :
-  | Séance | Groupe concerné | Étudiants appelés |
-  |---|---|---|
-  | **CM** | la promo | toute la promo (≈ 4 TP) |
-  | **TD** | un TD | les 2 TP de ce TD |
-  | **TP** | un TP | ce TP uniquement |
-- Une séance peut exceptionnellement concerner plusieurs groupes (deux TP regroupés) : la liste d'appel est l'union de ces groupes, sans doublon.
-- Changement de groupe en cours d'année : on met à jour l'appartenance de l'étudiant ; ses absences passées restent rattachées aux appels déjà faits.
+- Le nombre de groupes **change selon l'année** : ne jamais le coder en dur, le lire dans les données.
+- Un étudiant appartient à **un seul groupe** (son TD et sa promo s'en déduisent).
+- Identifiant d'un groupe = libellé du planning : `BUT2-G3`. Affichage : « BUT2 · G3 », ou « BUT1 · toute la promo » quand la séance réunit tous les groupes.
+- La **liste d'appel** d'une séance = les étudiants de **tous les groupes cités dans son titre** : un CM cite tous les groupes, un TD en cite deux (ou un), un TP en cite un.
+- Certains titres BUT2 précisent une option (`JS`, `CSS`) : elle est affichée, mais la liste d'appel reste celle des groupes (on ne sait pas encore qui suit quelle option).
+- Changement de groupe en cours d'année : on met à jour l'étudiant ; ses absences passées restent rattachées aux appels déjà faits.
 
 ## Entités et relations
 
@@ -57,12 +46,13 @@ Matiere 1 ──── n Seance n ──── 1 Enseignant
                  │
                  n
                Groupe n ──── n Etudiant
-               (promo ⊃ TD ⊃ TP : parent_id)
 Seance 1 ──── 0..1 Appel 1 ──── n Absence n ──── 1 Etudiant
 ```
 
-- Une **séance** a une matière, un type (`cm`, `td`, `tp`), un enseignant prévu (peut être inconnu si le planning n'est pas reconnu) et un ou plusieurs groupes.
-- La **liste d'appel** d'une séance = étudiants **actifs** de tous ses groupes **et de leurs sous-groupes** (une promo inclut ses TD et TP), sans doublon, triés par nom puis prénom.
+- Une **séance** a une matière (son code : `R5.DWeb-DI.05`, `SAÉ 5.Crea.01`), un type (`cm`, `td`, `tp`, `autonomie`, `autre`), un ou plusieurs enseignants prévus (peut être inconnu si le planning n'est pas reconnu) et un ou plusieurs groupes.
+- La **liste d'appel** d'une séance = étudiants **actifs** de tous ses groupes, sans doublon, triés par nom puis prénom.
+- Seules les séances **CM, TD et TP** avec au moins un groupe et non annulées donnent lieu à un appel (`appelable`). Les séances « Autonomie » et les événements (rentrée, forum…) n'en ont pas.
+- Les titres marqués `[ANNULÉ]` sont des séances annulées ; `[EVAL]` signale une évaluation.
 - Un **appel** appartient à une séance et à l'enseignant qui l'a fait (qui peut être un remplaçant).
 - Une **absence** relie un appel et un étudiant, avec un type `absent` ou `retard`. Un étudiant a au plus une absence par appel.
 
@@ -91,4 +81,4 @@ Seance 1 ──── 0..1 Appel 1 ──── n Absence n ──── 1 Etudi
 12. Une séance disparue du planning est marquée **annulée**, jamais supprimée (on garde les appels déjà faits).
 13. Une séance annulée n'apparaît plus dans « Mes cours » et ne peut plus recevoir d'appel.
 
-Les délais (15 min, 23:59) sont des constantes à centraliser dans `src/server/services/appel.ts`, jamais écrites en dur ailleurs.
+Les délais (15 min, 23:59, rappel des appels non faits sur 14 jours) sont des constantes de `src/server/services/appel.ts`, jamais écrites en dur ailleurs.

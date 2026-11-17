@@ -1,15 +1,27 @@
 # 03 — Données
 
+## Sources actuelles
+
+| Donnée | Fichier | Lu par |
+|---|---|---|
+| Séances, matières, enseignants | `src/data/mmi1.ics`, `mmi2.ics`, `mmi3.ics` | `src/server/sources/planning-ics.ts` |
+| Étudiants et groupes | `src/data/Fiche Appel - … MMIn ….xlsx` (blocs « TD1 - G1 » avec NOM / Prénom) | `src/server/sources/fiches-appel.ts` |
+| Appels et historique | `.data/appels.json` (provisoire, non commité) | `src/server/repositories/appels.ts` |
+
+- Ces fichiers contiennent des **données réelles** : ils ne doivent pas être commités (règle 05).
+- Les fichiers sont lus une fois par processus serveur ; relancer le serveur après les avoir remplacés.
+- Titre d'une séance dans l'ICS : `<matière> <type> <enseignant(s)>\, <groupes>`, avec d'éventuels préfixes `[ANNULÉ]` / `[EVAL]`. Tout nouveau format rencontré doit être ajouté dans `analyserTitre`, pas contourné ailleurs.
+- Enseignants « NON AFFECTE », « A TROUVER » : séance sans enseignant.
+
+
 ## Base de données
 
 - **MySQL 8**, InnoDB, `utf8mb4`. Le schéma de référence est décrit dans `README.md` (section Base de données).
-- Tables : `enseignant`, `etudiant`, `groupe`, `etudiant_groupe`, `matiere`, `seance`, `seance_groupe`, `appel`, `absence`, `absence_historique`, `lien_connexion`, `appareil`.
+- Tables : `enseignant`, `etudiant`, `groupe`, `matiere`, `seance`, `seance_groupe`, `appel`, `absence`, `absence_historique`, `lien_connexion`, `appareil`.
 - Le README (première version) nomme la table `intervenant` et ne prévoit pas de table `matiere` : la cible est **`enseignant`** et une table **`matiere`** (`id`, `code` unique, `libelle`, `alias_planning`), référencée par `seance.matiere_id`.
-- Table **`groupe`** : `id`, `code` unique (`BUT2-TP3`), `libelle` (« BUT 2 · TP3 »), `type` ENUM(`promo`, `td`, `tp`), `annee` (1, 2 ou 3), `numero` (NULL pour une promo, 1–2 pour un TD, 1–4 pour un TP), `parent_id` (TP → son TD, TD → sa promo, NULL pour une promo), `alias_planning`.
-  - Contraintes : `UNIQUE (annee, type, numero)` ; un TP a pour parent un TD de la même année ; un TD a pour parent la promo de la même année.
-  - Données de base à créer une fois : 3 promos, 6 TD, 12 TP.
-- Table **`etudiant_groupe`** : l'étudiant est rattaché à son **TP**, son **TD** et sa **promo** (3 lignes), vérifiées cohérentes à l'import. La liste d'appel d'une séance de promo ou de TD se calcule aussi via `parent_id`.
-- Table **`seance`** : ajouter `type` ENUM(`cm`, `td`, `tp`), déduit du planning.
+- Table **`groupe`** : `id` = code du planning (`BUT2-G3`), `annee` (1, 2, 3), `numero`, `td` (numéro du TD), `alias_planning`.
+- Table **`etudiant`** : rattachée à **un** groupe (`groupe_id`).
+- Table **`seance`** : `type` ENUM(`cm`, `td`, `tp`, `autonomie`, `autre`), `evaluation`, `options` (ex. `JS`), déduits du titre ICS.
 - Noms de tables et colonnes en **français**, `snake_case`, au singulier.
 - Toute modification du schéma passe par une **migration** versionnée, jamais par une modification manuelle de la base.
 
@@ -23,7 +35,7 @@
 | `UNIQUE (email)` sur `enseignant` | Identification par lien magique |
 | `UNIQUE (numero_etudiant)` sur `etudiant` | Import sans doublon |
 | `UNIQUE (code)` sur `matiere` et `groupe` | Correspondance avec le planning |
-| `UNIQUE (annee, type, numero)` sur `groupe` | Pas deux « BUT2 TP3 » |
+| `UNIQUE (annee, numero)` sur `groupe` | Pas deux « BUT2-G3 » |
 | Clés étrangères partout | Pas de donnée orpheline |
 
 ## Dates et heures
@@ -44,7 +56,7 @@
 - Fichiers CSV fournis par l'administration, importés par un service dédié.
 - Import idempotent : on met à jour par clé unique (`email`, `numero_etudiant`, `code`), on ne duplique jamais.
 - Un étudiant qui n'est plus dans l'import est passé `actif = false`, pas supprimé (ses absences passées restent).
-- Import étudiants : colonnes minimales `numero_etudiant`, `nom`, `prenom`, `annee`, `td`, `tp`. Rejeter la ligne (avec message clair) si le TP n'appartient pas au TD indiqué.
+- Import étudiants : depuis les fiches d'appel (un bloc par groupe). Le numéro étudiant n'y figure pas : en attendant, l'identifiant est dérivé du groupe, du nom et du prénom.
 
 ## API
 
