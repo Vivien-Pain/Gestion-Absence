@@ -2,7 +2,7 @@
 
 ## Identification sans mot de passe
 
-> Provisoire : en attendant le lien magique, l'enseignant connecté est fixé par `DEMO_ENSEIGNANT` (`src/server/services/contexte.ts`). À ne pas déployer en l'état.
+> Provisoire : en attendant le lien magique, l'enseignant connecté est fixé par `DEMO_ENSEIGNANT` (`server/services/contexte.ts`). À ne pas déployer en l'état.
 
 - Connexion par **lien magique** envoyé à l'e-mail de l'enseignant, puis **appareil reconnu** par cookie.
 - Jetons générés avec un générateur **cryptographique** (32 octets minimum) ; seul leur **hash SHA-256** est stocké en base.
@@ -27,21 +27,21 @@
 - Les absences et retards sont des **données personnelles** d'étudiants.
 - Ne collecter que le nécessaire : nom, prénom, numéro étudiant, groupes, absences, et la photo du trombinoscope (aide à reconnaître les étudiants pendant l'appel). Pas de géolocalisation.
 - **Photos des étudiants** :
-  - lues depuis `src/data/trombinoscopes/MMIn/` (jamais dans `public/`) ;
-  - servies **uniquement** par `GET /api/seances/{seanceId}/etudiants/{etudiantId}/photo`, qui vérifie que l'enseignant peut faire l'appel de la séance **et** que l'étudiant est sur sa liste ;
-  - réponse `Cache-Control: private` (jamais de cache partagé) ; le chemin du fichier ne quitte jamais le serveur ;
+  - lues depuis `data/trombinoscopes/MMIn/` (jamais dans `public/`, aucune URL publique) ;
+  - insérées dans la page d'appel sous forme de **miniatures** (96 px, data URI) uniquement après la vérification du droit de l'enseignant sur la séance ; seuls les étudiants de la liste sont concernés ;
+  - le chemin du fichier ne quitte jamais le serveur ;
   - jamais dans un export, une capture ou des données de démonstration.
 - Toute modification d'absence est **tracée** (`absence_historique`).
 - Durée de conservation et accès à valider avec l'université ; ne rien coder qui conserve indéfiniment sans décision.
 - **Jamais de vraies données d'étudiants** dans le dépôt, les tests, les captures ou les données de démonstration : uniquement des noms fictifs.
-- Les fichiers de `src/data/` (fiches d'appel, plannings, liste des enseignants, trombinoscopes) sont **commités** pour que les deux membres de l'équipe travaillent sur les mêmes données. Conditions :
+- Les fichiers de `data/` (fiches d'appel, liste des enseignants, trombinoscopes) sont **commités** pour que les deux membres de l'équipe travaillent sur les mêmes données. Conditions :
   - le dépôt GitHub reste **privé**, accès limité à l'équipe (et à l'encadrant si besoin) ; ne jamais le rendre public ni le forker en public ;
-  - en fin de projet, supprimer ces données de l'historique (`git filter-repo --path src/data --invert-paths`) ou supprimer le dépôt ;
+  - en fin de projet, supprimer ces données de l'historique (`git filter-repo --path data --path src/data --invert-paths`) ou supprimer le dépôt ;
   - pour une démo ou une capture, utiliser des noms fictifs.
 - `.data/` (appels enregistrés) reste **en local** : listé dans `.gitignore`, jamais poussé.
 - Les exports (CSV) sont réservés aux admins et ne contiennent que les colonnes nécessaires.
 
 ## Secrets
 
-- URL du planning, accès base, configuration e-mail : uniquement dans `.env.local` (jamais commité).
+- Accès base, configuration e-mail : uniquement dans `.env.local` (jamais commité). Seule exception : l'URL **publique** du planning (dépôt GitHub de F. Mora), valeur par défaut dans `server/sources/planning-ics.ts`.
 - Aucune clé ni URL privée écrite en dur dans le code.

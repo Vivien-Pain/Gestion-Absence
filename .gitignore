@@ -42,4 +42,4 @@ next-env.d.ts
 
 # données locales (appels enregistrés, données personnelles)
 /.data/
-# src/data (données réelles) est volontairement suivi : dépôt privé partagé à deux (règle 05)
+# data/ (données réelles) est volontairement suivi : dépôt privé partagé à deux (règle 05)

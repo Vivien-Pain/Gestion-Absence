@@ -24,11 +24,11 @@ Ce dépôt contient des skills dans `.agents/skills/`. Chaque skill est un dossi
 
 | Tâche | Skill(s) à lire |
 |---|---|
-| Créer ou modifier une page (`src/app/**`) | `mobile-first-tailwind` |
-| Créer ou modifier un composant (`src/components/**`) | `mobile-first-tailwind` |
-| Modifier les styles, couleurs, polices (`src/app/globals.css`) | `mobile-first-tailwind` |
+| Créer ou modifier une page (`app/**`) | `mobile-first-tailwind` |
+| Créer ou modifier un composant (`components/**`) | `mobile-first-tailwind` |
+| Modifier les styles, couleurs, polices (`app/globals.css`) | `mobile-first-tailwind` |
 | Toute classe Tailwind, même une seule | `mobile-first-tailwind` |
-| Logique pure sans interface (`src/lib/**`, `src/server/**`, API, base de données) | aucun skill d'interface ; règles `02-domaine`, `03-donnees`, `05-securite-rgpd` |
+| Logique pure sans interface (`lib/**`, `server/**`, Server Actions, base de données) | aucun skill d'interface ; règles `02-domaine`, `03-donnees`, `05-securite-rgpd` |
 | Ajouter ou modifier un skill | ce fichier, section 4 |
 
 En cas de doute, lire le skill : c'est plus rapide que de corriger après coup.
@@ -37,7 +37,7 @@ En cas de doute, lire le skill : c'est plus rapide que de corriger après coup.
 
 | Skill | Rôle | Vérification |
 |---|---|---|
-| `mobile-first-tailwind` | Mobile first ; Tailwind limité aux tokens de `src/app/globals.css` (palette par défaut désactivée, aucune valeur arbitraire) ; réutilisation des composants `src/components/ui` ; accessibilité minimale | `bash .agents/skills/mobile-first-tailwind/scripts/check.sh` puis `npm run lint` |
+| `mobile-first-tailwind` | Mobile first ; Tailwind limité aux tokens de `app/globals.css` (palette par défaut désactivée, aucune valeur arbitraire) ; réutilisation des composants `components/ui` ; accessibilité minimale | `bash .agents/skills/mobile-first-tailwind/scripts/check.sh` puis `npm run lint` |
 | `guide-skills` | Ce guide : aiguillage vers les bons skills | — |
 
 ## 4. Ajouter un skill
@@ -58,6 +58,6 @@ En cas de doute, lire le skill : c'est plus rapide que de corriger après coup.
 ## 5. Règles générales pour l'agent
 
 - Ne pas contourner une règle de skill, même « temporairement ». Si une règle bloque vraiment, le dire à l'utilisateur au lieu de la contourner.
-- Ne pas installer de bibliothèque d'interface (shadcn, MUI, etc.) sans accord : les composants vivent dans `src/components/ui`.
+- Ne pas installer de bibliothèque d'interface (shadcn, MUI, etc.) sans accord : les composants vivent dans `components/ui`.
 - Ne pas écrire de code partiel : rendre des fichiers complets et fonctionnels.
 - Lancer `npm run lint` et `npm run build` avant de considérer une tâche terminée, quand c'est possible.
