@@ -27,14 +27,18 @@
 - Les absences et retards sont des **données personnelles** d'étudiants.
 - Ne collecter que le nécessaire : nom, prénom, numéro étudiant, groupes, absences, et la photo du trombinoscope (aide à reconnaître les étudiants pendant l'appel). Pas de géolocalisation.
 - **Photos des étudiants** :
-  - lues depuis `src/data/trombinoscopes/MMIn/` (jamais commitées, jamais dans `public/`) ;
+  - lues depuis `src/data/trombinoscopes/MMIn/` (jamais dans `public/`) ;
   - servies **uniquement** par `GET /api/seances/{seanceId}/etudiants/{etudiantId}/photo`, qui vérifie que l'enseignant peut faire l'appel de la séance **et** que l'étudiant est sur sa liste ;
   - réponse `Cache-Control: private` (jamais de cache partagé) ; le chemin du fichier ne quitte jamais le serveur ;
   - jamais dans un export, une capture ou des données de démonstration.
 - Toute modification d'absence est **tracée** (`absence_historique`).
 - Durée de conservation et accès à valider avec l'université ; ne rien coder qui conserve indéfiniment sans décision.
 - **Jamais de vraies données d'étudiants** dans le dépôt, les tests, les captures ou les données de démonstration : uniquement des noms fictifs.
-- Les fichiers de `src/data/` (fiches d'appel, plannings) et `.data/` restent **en local** : ils sont listés dans `.gitignore` et ne doivent pas être poussés.
+- Les fichiers de `src/data/` (fiches d'appel, plannings, liste des enseignants, trombinoscopes) sont **commités** pour que les deux membres de l'équipe travaillent sur les mêmes données. Conditions :
+  - le dépôt GitHub reste **privé**, accès limité à l'équipe (et à l'encadrant si besoin) ; ne jamais le rendre public ni le forker en public ;
+  - en fin de projet, supprimer ces données de l'historique (`git filter-repo --path src/data --invert-paths`) ou supprimer le dépôt ;
+  - pour une démo ou une capture, utiliser des noms fictifs.
+- `.data/` (appels enregistrés) reste **en local** : listé dans `.gitignore`, jamais poussé.
 - Les exports (CSV) sont réservés aux admins et ne contiennent que les colonnes nécessaires.
 
 ## Secrets
