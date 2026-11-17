@@ -7,3 +7,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Skills du projet
+
+Avant toute tâche, lire `.agents/skills/guide-skills/SKILL.md` : il indique quelles règles de `.agents/rules/` et quels skills de `.agents/skills/` charger et suivre.
+Les règles de `.agents/rules/` (structure, domaine, données, développement, sécurité/RGPD) s'appliquent à tout changement.
+Pour tout code d'interface (pages, composants, classes Tailwind, `globals.css`), le skill `.agents/skills/mobile-first-tailwind/SKILL.md` est obligatoire.
