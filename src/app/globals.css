@@ -1,0 +1,71 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+/*
+ * Design tokens — source unique des couleurs, polices et rayons.
+ * La palette par défaut de Tailwind est désactivée : seules les couleurs
+ * déclarées ici existent (bg-primary, text-ink-muted, border-line…).
+ * Aucune valeur arbitraire (classes avec [...]) dans les composants.
+ */
+@theme {
+  --color-*: initial;
+
+  /* Base */
+  --color-white: #ffffff;
+  --color-background: #f4f2ee;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f9f8f6;
+  --color-surface-sunken: #eae6df;
+
+  /* Texte */
+  --color-ink: #23262b;
+  --color-ink-soft: #44484f;
+  --color-ink-muted: #5e636b;
+
+  /* Bordures */
+  --color-line: #e3dfd8;
+  --color-line-strong: #cfc9bf;
+
+  /* Couleur principale : bordeaux */
+  --color-primary: #7a2e3a;
+  --color-primary-hover: #5e2230;
+  --color-primary-deep: #4a1f27;
+  --color-primary-deep-soft: #5e2d36;
+  --color-on-primary-deep: #f4f2ee;
+  --color-on-primary-deep-muted: #e3cdd1;
+
+  /* Statuts de présence */
+  --color-absent: #a4553d;
+  --color-absent-soft: #f6e7e1;
+  --color-absent-line: #d9b3a5;
+  --color-retard: #7d611c;
+  --color-retard-soft: #f4ecd6;
+  --color-retard-line: #d8c79a;
+
+  /* États */
+  --color-success: #3d5e46;
+  --color-success-soft: #e2ebe4;
+  --color-live: #9db8a4;
+  --color-neutral-soft: #efede8;
+  --color-avatar: #ebe8e2;
+
+  /* Typographie */
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
