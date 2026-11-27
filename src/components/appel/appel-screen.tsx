@@ -4,7 +4,7 @@ import { AttendanceSheet } from "./attendance-sheet";
 import { CourseCard } from "./course-card";
 
 /** Écran de saisie : une colonne sur mobile, colonne « Ce jour-là » en plus sur ordinateur. */
-export function AppelScreen({ vue, vuesDuJour, etudiants, appel, verrouille }: DonneesEcranAppel) {
+export function AppelScreen({ vue, vuesDuJour, etudiants, appel, verrouille, autoValide }: DonneesEcranAppel) {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-4 pt-4 md:px-6 md:pt-6">
       <aside className="hidden w-72 shrink-0 flex-col gap-2 lg:flex">
@@ -20,8 +20,9 @@ export function AppelScreen({ vue, vuesDuJour, etudiants, appel, verrouille }: D
           seanceId={vue.seance.id}
           etudiants={etudiants}
           marquesInitiales={appel?.marques ?? {}}
-          appelExistant={Boolean(appel)}
+          appelExistant={Boolean(appel) || autoValide}
           verrouille={verrouille}
+          autoValide={autoValide}
         />
       </div>
     </main>

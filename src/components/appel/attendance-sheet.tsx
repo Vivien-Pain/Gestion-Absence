@@ -14,9 +14,18 @@ interface AttendanceSheetProps {
   appelExistant: boolean;
   /** Appel déjà fait et verrouillé : un motif est demandé pour le modifier. */
   verrouille: boolean;
+  /** Appel validé automatiquement (tous présents) après la journée du cours. */
+  autoValide?: boolean;
 }
 
-export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, appelExistant, verrouille }: AttendanceSheetProps) {
+export function AttendanceSheet({
+  seanceId,
+  etudiants,
+  marquesInitiales,
+  appelExistant,
+  verrouille,
+  autoValide = false,
+}: AttendanceSheetProps) {
   const [marques, setMarques] = useState<Marques>(marquesInitiales);
   const [recherche, setRecherche] = useState("");
   const [motif, setMotif] = useState("");
@@ -178,7 +187,11 @@ export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, appelEx
               {resume}
             </span>
             <span className="text-xs text-ink-muted">
-              {enregistrement === "envoi" ? "Enregistrement…" : "Chaque changement est enregistré automatiquement."}
+              {enregistrement === "envoi"
+                ? "Enregistrement…"
+                : autoValide
+                  ? "Appel validé automatiquement (tous présents). Indiquez un motif pour le modifier."
+                  : "Chaque changement est enregistré automatiquement."}
             </span>
           </div>
           {absents === 0 && retards === 0 && !appelEnregistre && (

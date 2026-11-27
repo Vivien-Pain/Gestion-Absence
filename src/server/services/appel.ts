@@ -22,10 +22,15 @@ export function estVerrouille(seance: Seance, maintenant: Date): boolean {
   return jourParis(maintenant) > jourParis(seance.debut);
 }
 
+/** Un appel non fait est validé automatiquement (tous présents) une fois la journée passée. */
+export function estAutoValide(seance: Seance, appel: Appel | undefined, maintenant: Date): boolean {
+  return !appel && seance.appelable && !seance.annulee && estVerrouille(seance, maintenant);
+}
+
 export function etatSeance(seance: Seance, appel: Appel | undefined, maintenant: Date): EtatSeance {
   if (seance.annulee) return "annule";
   if (!seance.appelable) return "sans-appel";
-  if (appel) return "saisi";
+  if (appel || estVerrouille(seance, maintenant)) return "saisi";
   if (estEnCours(seance, maintenant)) return "en-cours";
   return maintenant.getTime() < Date.parse(seance.debut) ? "a-venir" : "non-saisi";
 }
@@ -77,7 +82,7 @@ export async function validerAppel(
   if (!peutFaireAppel(enseignant, seance, precedent, maintenant)) {
     return { ok: false, erreur: "Vous ne pouvez pas faire l'appel de cette séance.", statut: 403 };
   }
-  if (precedent && estVerrouille(seance, maintenant) && !motif?.trim()) {
+  if (estVerrouille(seance, maintenant) && !motif?.trim()) {
     return { ok: false, erreur: "Cet appel est verrouillé : indiquez un motif pour le modifier.", statut: 409 };
   }
 
@@ -104,7 +109,7 @@ export async function validerAppel(
       seanceId,
       enseignantId: precedent?.enseignantId ?? enseignant.id,
       valideLe: precedent?.valideLe ?? le,
-      modifieLe: precedent ? le : null,
+      modifieLe: precedent || estVerrouille(seance, maintenant) ? le : null,
       marques,
     },
     changements,

@@ -3,7 +3,7 @@ import { jourParis } from "@/lib/format";
 import { getAppel } from "@/server/repositories/appels";
 import { getEtudiantsDeSeance } from "@/server/repositories/etudiants";
 import { getJoursEnseignant, getSeances, getSeancesDuJour } from "@/server/repositories/seances";
-import { estEnCours, estVerrouille, getProchaineSeance, getSeancesNonSaisies, versVues } from "@/server/services/appel";
+import { estAutoValide, estEnCours, estVerrouille, getProchaineSeance, getSeancesNonSaisies, versVues } from "@/server/services/appel";
 import type { Appel, Enseignant, Etudiant, Seance, SeanceVue } from "@/types";
 
 /*
@@ -17,6 +17,7 @@ export interface DonneesEcranAppel {
   etudiants: Etudiant[];
   appel: Appel | undefined;
   verrouille: boolean;
+  autoValide: boolean;
 }
 
 export async function donneesEcranAppel(seance: Seance, enseignant: Enseignant, maintenant: Date): Promise<DonneesEcranAppel> {
@@ -26,12 +27,14 @@ export async function donneesEcranAppel(seance: Seance, enseignant: Enseignant, 
     getSeancesDuJour(enseignant.id, jourParis(seance.debut)),
   ]);
   const [vue] = await versVues([seance], maintenant);
+  const autoValide = estAutoValide(seance, appel, maintenant);
   return {
     vue,
     vuesDuJour: await versVues(duJour, maintenant),
     etudiants,
     appel,
-    verrouille: Boolean(appel) && estVerrouille(seance, maintenant),
+    verrouille: (Boolean(appel) || autoValide) && estVerrouille(seance, maintenant),
+    autoValide,
   };
 }
 
@@ -95,7 +98,18 @@ export interface DonneesRecap {
 }
 
 export async function donneesRecap(seance: Seance, enseignant: Enseignant, maintenant: Date): Promise<DonneesRecap | null> {
-  const appel = await getAppel(seance.id);
+  const appelExistant = await getAppel(seance.id);
+  const appel =
+    appelExistant ??
+    (estAutoValide(seance, appelExistant, maintenant)
+      ? {
+          seanceId: seance.id,
+          enseignantId: seance.enseignantIds[0] ?? enseignant.id,
+          valideLe: seance.fin,
+          modifieLe: null,
+          marques: {},
+        }
+      : undefined);
   if (!appel) return null;
   const etudiants = await getEtudiantsDeSeance(seance);
   const prochaine = await getProchaineSeance(enseignant, maintenant);
