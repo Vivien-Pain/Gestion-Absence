@@ -21,7 +21,15 @@ interface AttendanceSheetProps {
   autoValide?: boolean;
 }
 
-export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, appelExistant, verrouille }: AttendanceSheetProps) {
+export function AttendanceSheet({
+  seanceId,
+  etudiants,
+  photos,
+  marquesInitiales,
+  appelExistant,
+  verrouille,
+  autoValide = false,
+}: AttendanceSheetProps) {
   const [marques, setMarques] = useState<Marques>(marquesInitiales);
   const [recherche, setRecherche] = useState("");
   const [motif, setMotif] = useState("");
