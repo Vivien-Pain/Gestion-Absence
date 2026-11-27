@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LoginForm } from "@/components/connexion/login-form";
 import { Logo } from "@/components/layout/logo";
-import { InfoIcon } from "@/components/ui";
+import { Info } from "lucide-react";
 
 export const metadata: Metadata = { title: "Connexion" };
 
@@ -36,7 +36,7 @@ export default function ConnexionPage() {
           </div>
           <LoginForm />
           <div className="flex gap-3 rounded-xl bg-background p-4">
-            <InfoIcon className="mt-0.5 shrink-0 text-ink-muted" />
+            <Info className="mt-0.5 size-5 shrink-0 text-ink-muted" />
             <p className="text-sm leading-relaxed text-ink-soft">
               Vacataire ? Utilisez l&apos;e-mail donné au secrétariat, pas besoin de compte universitaire.
             </p>

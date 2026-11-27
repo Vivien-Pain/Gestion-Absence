@@ -63,11 +63,12 @@ Seance 1 ──── 0..1 Appel 1 ──── n Absence n ──── 1 Etudi
 2. Tous les étudiants sont **présents par défaut**. On n'enregistre que les absents et les retards.
 3. Un étudiant est soit présent, soit absent, soit en retard — jamais deux à la fois.
 4. Valider un appel **remplace** l'état précédent (opération idempotente) : valider deux fois ne crée aucun doublon.
-5. Valider un appel où tout le monde est présent crée quand même l'**appel** (sans absence) : c'est ce qui distingue « tous présents » de « appel non fait ».
+5. Valider un appel où tout le monde est présent crée quand même l'**appel** (sans absence) : c'est ce qui distingue « tous présents » de « appel non fait » pendant la journée du cours.
+5 bis. **Validation automatique** : une séance appelable dont l'appel n'a pas été fait à 23:59 le jour du cours est considérée « tous présents » (état `saisi`, `estAutoValide()` dans `server/absences.ts`). Rien n'est écrit en base ; l'appel n'est créé que si un enseignant le corrige ensuite, avec un motif. Les « appels non faits » rappelés ne concernent donc que les séances terminées du jour.
 
 ### Modification
 6. Jusqu'à **23:59 le jour de la séance** : modification libre.
-7. Après : l'appel est **verrouillé** ; une modification exige un **motif**.
+7. Après : l'appel est **verrouillé** (qu'il ait été fait ou validé automatiquement) ; une modification exige un **motif**.
 8. Chaque changement (présent → absent, absent → retard…) est enregistré dans l'**historique** : qui, quand, avant, après, motif.
 9. Un enseignant modifie uniquement les séances qu'il anime **ou** dont il a fait l'appel.
 
@@ -81,4 +82,4 @@ Seance 1 ──── 0..1 Appel 1 ──── n Absence n ──── 1 Etudi
 12. Une séance disparue du planning est marquée **annulée**, jamais supprimée (on garde les appels déjà faits).
 13. Une séance annulée n'apparaît plus dans « Mes cours » et ne peut plus recevoir d'appel.
 
-Les délais (15 min, 23:59, rappel des appels non faits sur 14 jours) sont des constantes de `server/services/appel.ts`, jamais écrites en dur ailleurs.
+Les délais (15 min, 23:59, rappel des appels non faits sur 14 jours) sont des constantes de `server/heure.ts`, jamais écrites en dur ailleurs.

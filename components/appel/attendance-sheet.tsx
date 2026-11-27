@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { Check, Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { Button, CheckIcon, SearchIcon, TextField } from "@/components/ui";
+import { Button, TextField } from "@/components/ui";
 import { nomComplet, pluriel } from "@/lib/format";
-import { enregistrerAppelAction } from "@/server/actions/appel";
+import { enregistrerAppelAction } from "@/server/actions";
 import type { Etudiant, Marques, StatutMarque } from "@/types";
 import { StudentRow } from "./student-row";
 
@@ -21,7 +22,7 @@ interface AttendanceSheetProps {
   autoValide?: boolean;
 }
 
-export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, appelExistant, verrouille }: AttendanceSheetProps) {
+export function AttendanceSheet({ seanceId, etudiants, photos, marquesInitiales, appelExistant, verrouille, autoValide }: AttendanceSheetProps) {
   const [marques, setMarques] = useState<Marques>(marquesInitiales);
   const [recherche, setRecherche] = useState("");
   const [motif, setMotif] = useState("");
@@ -105,7 +106,7 @@ export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, appelEx
             hideLabel
             type="search"
             placeholder="Rechercher un étudiant"
-            icon={<SearchIcon />}
+            icon={<Search className="size-5" />}
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
           />
@@ -173,7 +174,7 @@ export function AttendanceSheet({ seanceId, etudiants, marquesInitiales, appelEx
               disabled={enregistrement === "envoi"}
               className="min-w-36"
             >
-              <CheckIcon />
+              <Check className="size-5" />
               Tous présents
             </Button>
           )}

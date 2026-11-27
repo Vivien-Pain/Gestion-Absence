@@ -1,0 +1,21 @@
+# Base MySQL locale pour le développement : docker compose up -d
+# Au premier démarrage, schema.sql est exécuté automatiquement dans la base « presences ».
+# Puis dans .env.local : DATABASE_URL=mysql://presences:presences@localhost:3306/presences
+# Mots de passe de développement uniquement : ne jamais réutiliser en production.
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: presences
+      MYSQL_USER: presences
+      MYSQL_PASSWORD: presences
+      MYSQL_ROOT_PASSWORD: presences-root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+volumes:
+  mysql-data:

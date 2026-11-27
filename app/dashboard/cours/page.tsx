@@ -6,10 +6,12 @@ import { ReplacementSearch } from "@/components/cours/replacement-search";
 import { AppHeader } from "@/components/layout/app-header";
 import { PageLoading } from "@/components/layout/page-loading";
 import { SessionItem } from "@/components/seances/session-item";
-import { ButtonLink, ChevronLeftIcon } from "@/components/ui";
+import { ChevronLeft } from "lucide-react";
+import { ButtonLink } from "@/components/ui";
 import { jourParis } from "@/lib/format";
-import { enseignantConnecte, maintenant } from "@/server/services/contexte";
-import { donneesMesCours } from "@/server/services/ecrans";
+import { enseignantConnecte } from "@/server/enseignants";
+import { maintenant } from "@/server/heure";
+import { donneesMesCours } from "@/server/ecrans";
 
 export const metadata: Metadata = { title: "Mes cours" };
 
@@ -29,7 +31,7 @@ async function MesCours({ searchParams }: Pick<PageProps<"/dashboard/cours">, "s
       <AppHeader enseignant={enseignant} jour={aujourdhui} />
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-4 md:px-6 md:py-6">
         <ButtonLink href="/dashboard" variant="ghost" className="w-fit px-2">
-          <ChevronLeftIcon />
+          <ChevronLeft className="size-5" />
           Retour à l&apos;accueil
         </ButtonLink>
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">

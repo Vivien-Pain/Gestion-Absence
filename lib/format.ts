@@ -15,13 +15,6 @@ const formatHeure = new Intl.DateTimeFormat("fr-FR", {
   minute: "2-digit",
 });
 
-const formatJourLong = new Intl.DateTimeFormat("fr-FR", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  timeZone: "UTC",
-});
-
 const formatJourCourt = new Intl.DateTimeFormat("fr-FR", {
   weekday: "short",
   day: "numeric",
@@ -41,11 +34,6 @@ export function jourParis(iso: string | Date): string {
 /** Date ISO → heure à Paris « 08:30 » */
 export function heureParis(iso: string): string {
   return formatHeure.format(new Date(iso));
-}
-
-/** AAAA-MM-JJ → « Mardi 17 novembre » */
-export function jourLong(jour: string): string {
-  return majuscule(formatJourLong.format(new Date(`${jour}T12:00:00Z`)));
 }
 
 /** AAAA-MM-JJ → « Mar. 17 nov. » */

@@ -1,5 +1,5 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { jourCourt } from "@/lib/format";
 
@@ -20,21 +20,21 @@ export function DayNav({ jour, aujourdhui, jourPrecedent, jourSuivant }: DayNavP
     <nav aria-label="Changer de jour" className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
       {jourPrecedent ? (
         <Link href={`/dashboard/cours?jour=${jourPrecedent}`} aria-label="Jour de cours précédent" className={fleche}>
-          <ChevronLeftIcon />
+          <ChevronLeft className="size-5" />
         </Link>
       ) : (
         <span className={cn(fleche, "opacity-40")} aria-hidden="true">
-          <ChevronLeftIcon />
+          <ChevronLeft className="size-5" />
         </span>
       )}
       <span className="min-w-48 text-center text-sm font-semibold">{label}</span>
       {jourSuivant ? (
         <Link href={`/dashboard/cours?jour=${jourSuivant}`} aria-label="Jour de cours suivant" className={fleche}>
-          <ChevronRightIcon />
+          <ChevronRight className="size-5" />
         </Link>
       ) : (
         <span className={cn(fleche, "opacity-40")} aria-hidden="true">
-          <ChevronRightIcon />
+          <ChevronRight className="size-5" />
         </span>
       )}
     </nav>

@@ -5,9 +5,10 @@ import { Recap } from "@/components/appel/recap";
 import { AppHeader } from "@/components/layout/app-header";
 import { PageLoading } from "@/components/layout/page-loading";
 import { jourParis } from "@/lib/format";
-import { getSeance } from "@/server/repositories/seances";
-import { enseignantConnecte, maintenant } from "@/server/services/contexte";
-import { donneesRecap } from "@/server/services/ecrans";
+import { donneesRecap } from "@/server/ecrans";
+import { enseignantConnecte } from "@/server/enseignants";
+import { maintenant } from "@/server/heure";
+import { getSeance } from "@/server/planning";
 
 export const metadata: Metadata = { title: "Appel enregistré" };
 

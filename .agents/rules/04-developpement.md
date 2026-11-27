@@ -3,7 +3,7 @@
 ## TypeScript
 
 - Mode `strict`, **aucun `any`** (utiliser `unknown` puis affiner).
-- Types du domaine dans `types/`, réutilisés partout (pas de redéfinition locale d'un `Etudiant`).
+- Types du domaine dans `types.ts`, réutilisés partout (pas de redéfinition locale d'un `Etudiant`).
 - Statuts sous forme d'unions de chaînes (`"absent" | "retard"`), pas d'`enum`.
 - Pas de `// @ts-ignore` ni `eslint-disable` sans commentaire expliquant pourquoi.
 
@@ -16,7 +16,7 @@ Cette version diffère des habitudes : en cas de doute, lire `node_modules/next/
 - Typage des pages et layouts avec les aides générées `PageProps<"/route">` et `LayoutProps<"/route">`.
 - Une route dynamique avec `generateStaticParams` doit renvoyer **au moins un** paramètre.
 - Lire `searchParams`, des cookies ou l'heure courante rend le rendu dynamique : l'isoler dans un composant enveloppé de `<Suspense>`.
-- Mutations : Server Actions uniquement (`server/actions/`), jamais de route handler ni d'accès base depuis le client.
+- Mutations : Server Actions uniquement (`server/actions.ts`), jamais de route handler ni d'accès base depuis le client.
 - Chaque page a ses `metadata` (`title` au minimum).
 
 ## Composants
@@ -43,8 +43,9 @@ Les noms de composants d'interface génériques peuvent rester en anglais (`Butt
 
 - Code **complet et fonctionnel** : pas de fichier à moitié écrit, pas de `TODO` sans explication de ce qui manque.
 - Avant de rendre : `npm run lint`, `npm run build` et `bash .agents/skills/mobile-first-tailwind/scripts/check.sh` doivent passer.
-- Les règles métier de `server/services/` sont couvertes par des tests (verrouillage, remplacement, idempotence de l'appel).
+- Les règles métier de `server/absences.ts` et `server/heure.ts` sont couvertes par des tests (verrouillage, remplacement, idempotence de l'appel).
 - Pas de nouvelle dépendance sans raison claire ; jamais de bibliothèque de composants d'interface.
+- Dépendances retenues pour la stack : **Next.js**, **Tailwind CSS v4**, **`lucide-react`** (icônes, seule bibliothèque d'icônes autorisée), **`mysql2`** (base MySQL). Pas d'autre bibliothèque d'icônes, pas d'ORM sans accord.
 - Pas de `console.log` laissé dans le code rendu.
 
 ## Git
