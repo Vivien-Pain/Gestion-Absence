@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { Check, Search } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { Button, CheckIcon, SearchIcon, TextField } from "@/components/ui";
+import { Button, TextField } from "@/components/ui";
 import { nomComplet, pluriel } from "@/lib/format";
 import { enregistrerAppelAction } from "@/server/actions";
 import type { Etudiant, Marques, StatutMarque } from "@/types";
@@ -103,7 +104,7 @@ export function AttendanceSheet({ seanceId, etudiants, photos, marquesInitiales,
             hideLabel
             type="search"
             placeholder="Rechercher un étudiant"
-            icon={<SearchIcon />}
+            icon={<Search className="size-5" />}
             value={recherche}
             onChange={(e) => setRecherche(e.target.value)}
           />
@@ -167,7 +168,7 @@ export function AttendanceSheet({ seanceId, etudiants, photos, marquesInitiales,
               disabled={enregistrement === "envoi"}
               className="min-w-36"
             >
-              <CheckIcon />
+              <Check className="size-5" />
               Tous présents
             </Button>
           )}

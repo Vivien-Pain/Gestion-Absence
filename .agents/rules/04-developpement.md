@@ -45,6 +45,7 @@ Les noms de composants d'interface génériques peuvent rester en anglais (`Butt
 - Avant de rendre : `npm run lint`, `npm run build` et `bash .agents/skills/mobile-first-tailwind/scripts/check.sh` doivent passer.
 - Les règles métier de `server/absences.ts` et `server/heure.ts` sont couvertes par des tests (verrouillage, remplacement, idempotence de l'appel).
 - Pas de nouvelle dépendance sans raison claire ; jamais de bibliothèque de composants d'interface.
+- Dépendances retenues pour la stack : **Next.js**, **Tailwind CSS v4**, **`lucide-react`** (icônes, seule bibliothèque d'icônes autorisée), **`mysql2`** (base MySQL). Pas d'autre bibliothèque d'icônes, pas d'ORM sans accord.
 - Pas de `console.log` laissé dans le code rendu.
 
 ## Git

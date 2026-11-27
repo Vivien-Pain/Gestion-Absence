@@ -15,11 +15,9 @@ export const metadata: Metadata = { title: "Faire l'appel" };
 
 async function Appel({ params }: Pick<PageProps<"/dashboard/appel/[seanceId]">, "params">) {
   const { seanceId } = await params;
-  const [enseignant, instant, seance] = await Promise.all([
-    enseignantConnecte(),
-    maintenant(),
-    getSeance(decodeURIComponent(seanceId)),
-  ]);
+  // L'heure d'abord : elle rend la page dynamique avant que le planning (qui lit Date.now() pour son cache) soit consulté.
+  const [enseignant, instant] = await Promise.all([enseignantConnecte(), maintenant()]);
+  const seance = await getSeance(decodeURIComponent(seanceId));
   if (!seance || !peutFaireAppel(enseignant, seance, await getAppel(seance.id), instant)) notFound();
 
   return (

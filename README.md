@@ -77,7 +77,7 @@ S'il n'y a pas de cours en ce moment, l'accueil affiche le **prochain cours** et
 | Profs (nom, prénom, e-mail) | `data/ListeEnseignants.csv` | `server/enseignants.ts` |
 | Étudiants et groupes | `data/Fiche Appel - … MMI1/2/3 ….xlsx` | `server/etudiants.ts` |
 | Photos des étudiants | `data/trombinoscopes/MMI1…3/NOM Prénom.jpg` | `server/etudiants.ts` |
-| **Absences et retards** | **produits par l'appli** : `.data/appels.json` aujourd'hui, MySQL demain | `server/absences.ts` |
+| **Absences et retards** | **produits par l'appli** : base MySQL | `server/absences.ts` |
 
 Les quatre premières lignes sont des **données de référence** : l'appli les lit, ne les modifie jamais et ne les recopie pas. Seule la dernière est écrite par l'appli.
 
@@ -101,7 +101,7 @@ Les types partagés (`Enseignant`, `Etudiant`, `Seance`, `Appel`…) sont tous d
 
 ## 5. La base de données : seulement les absences et les retards
 
-Schéma complet : **[`schema.sql`](schema.sql)**. Pour l'instant, les mêmes informations sont écrites dans `.data/appels.json` ; le passage à MySQL ne changera que `server/absences.ts`.
+Schéma complet : **[`schema.sql`](schema.sql)**. Tout l'accès à la base est dans `server/absences.ts` (pilote `mysql2`, requêtes paramétrées, une transaction par enregistrement).
 
 ### Le principe
 
@@ -215,23 +215,25 @@ Next.js 16 (App Router), **sans dossier `src/`**. Le rôle de chaque fichier et 
 ├── types.ts         # types du domaine
 ├── lib/             # utilitaires purs (cn, formatage des dates et libellés)
 ├── data/            # fiches d'appel, ListeEnseignants.csv, trombinoscopes/ (dépôt privé)
-├── .data/           # appels enregistrés (local, jamais commité)
-└── schema.sql       # future base MySQL
+├── compose.yaml     # MySQL local (docker compose up -d)
+└── schema.sql       # base MySQL
 ```
 
 ## 9. Installation
 
-Stack : **Next.js 16 + React 19 + TypeScript + Tailwind CSS v4**.
+Stack : **Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + Lucide (icônes) + MySQL 8 (`mysql2`)**.
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
+docker compose up -d   # MySQL 8 local, schema.sql chargé au premier démarrage
+npm run dev            # http://localhost:3000
 ```
 
-Variables facultatives (`.env.local`) :
+Variables (`.env.local`, jamais commité) :
 
 | Variable | Rôle | Défaut |
 |---|---|---|
+| `DATABASE_URL` | **Obligatoire.** Connexion MySQL ; avec `compose.yaml` : `mysql://presences:presences@localhost:3306/presences` | — |
 | `DEMO_ENSEIGNANT` | Prof « connecté » tant que le lien magique n'existe pas (libellé du planning) | `MORA Frédéric` |
 | `DEMO_MAINTENANT` | Simuler un autre instant (ISO 8601) | heure réelle |
 | `PLANNING_ICS_URL` | Dossier contenant `mmi1.ics`, `mmi2.ics`, `mmi3.ics` | dépôt GitHub de F. Mora |
@@ -272,10 +274,9 @@ Ces valeurs sont des tokens de `app/globals.css` ; aucune valeur arbitraire dans
 
 ## 12. Feuille de route et questions ouvertes
 
-1. **Base de données** : passer de `.data/appels.json` à MySQL (`schema.sql`).
-2. **Identification** : lien magique, appareil reconnu, révocation.
-3. **PWA et hors-ligne** : manifest, service worker, file d'envoi si le réseau coupe en salle.
-4. **Administration** : justifications, export CSV pour la scolarité.
-5. **Tests réels** avec quelques enseignants et vacataires, mesure du temps de saisie.
+1. **Identification** : lien magique, appareil reconnu, révocation.
+2. **PWA et hors-ligne** : manifest, service worker, file d'envoi si le réseau coupe en salle.
+3. **Administration** : justifications, export CSV pour la scolarité.
+4. **Tests réels** avec quelques enseignants et vacataires, mesure du temps de saisie.
 
 À clarifier avec l'encadrant ou l'administration : qui utilise les absences ensuite et sous quel format, délai de modification libre, durée de conservation (RGPD), hébergement et envoi d'e-mails, appel complet ou non pour les CM.

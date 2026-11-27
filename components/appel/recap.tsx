@@ -1,4 +1,5 @@
-import { Badge, ButtonLink, CheckIcon, PencilIcon, Stat } from "@/components/ui";
+import { Check, Pencil } from "lucide-react";
+import { Badge, ButtonLink, Stat } from "@/components/ui";
 import { heureParis, horaire, libelleType, nomComplet } from "@/lib/format";
 import type { DonneesRecap } from "@/server/ecrans";
 
@@ -16,7 +17,7 @@ export function Recap({ vue, absents, retards, total, prochaine }: DonneesRecap)
       <section className="flex min-w-0 flex-1 flex-col gap-6 rounded-2xl border border-line bg-surface p-5 md:p-8">
         <div className="flex items-center gap-4">
           <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-success-soft text-success">
-            <CheckIcon width={28} height={28} />
+            <Check className="size-7" />
           </span>
           <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-bold">Appel enregistré</h1>
@@ -47,7 +48,7 @@ export function Recap({ vue, absents, retards, total, prochaine }: DonneesRecap)
 
         <div className="flex flex-wrap gap-3">
           <ButtonLink href={`/dashboard/appel/${encodeURIComponent(seance.id)}`} variant="secondary" size="lg">
-            <PencilIcon />
+            <Pencil className="size-5" />
             Modifier l&apos;appel
           </ButtonLink>
           <ButtonLink href="/dashboard/cours" size="lg">

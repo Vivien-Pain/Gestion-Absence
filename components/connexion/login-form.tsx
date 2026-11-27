@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, CheckIcon, TextField } from "@/components/ui";
+import { Check } from "lucide-react";
+import { Button, TextField } from "@/components/ui";
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -17,7 +18,7 @@ export function LoginForm() {
     return (
       <div className="flex flex-col gap-3 rounded-2xl bg-success-soft p-5" role="status">
         <span className="inline-flex size-10 items-center justify-center rounded-full bg-success text-white">
-          <CheckIcon />
+          <Check className="size-5" />
         </span>
         <p className="font-semibold">Lien envoyé</p>
         <p className="text-sm text-ink-soft">

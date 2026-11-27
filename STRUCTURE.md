@@ -21,7 +21,7 @@ Le dépôt est rangé en trois couches. Chaque couche n'utilise que celle du des
 │                (lit le planning et les fichiers, enregistre)  │
 └───────────────────────────────────────────────────────────────┘
         ▲ lit                                  ▲ écrit
-   data/ + planning ICS en ligne          .data/appels.json
+   data/ + planning ICS en ligne          base MySQL
 ```
 
 À côté : `types.ts` (la forme des données), `lib/` (petits outils de formatage) et `.agents/` (les règles du projet pour les agents IA).
@@ -59,7 +59,6 @@ Le dépôt est rangé en trois couches. Chaque couche n'utilise que celle du des
 │   │   ├── avatar.tsx                     Photo ou initiales, avec contour coloré selon le statut
 │   │   ├── stat.tsx                       Grand chiffre + libellé (récapitulatif)
 │   │   ├── text-field.tsx                 Champ de saisie avec son libellé
-│   │   └── icons.tsx                      Icônes SVG
 │   ├── layout/
 │   │   ├── app-header.tsx                 Bandeau du haut : logo, date du jour, initiales du prof
 │   │   ├── logo.tsx                       Logo « Présences »
@@ -99,8 +98,8 @@ Le dépôt est rangé en trois couches. Chaque couche n'utilise que celle du des
 │   ├── ListeEnseignants.csv               NOM, Prénom, Email des profs
 │   └── trombinoscopes/MMI1, MMI2, MMI3/   Une photo « NOM Prénom.jpg » par étudiant
 │
-├── .data/appels.json                      Appels enregistrés (créé automatiquement, jamais commité)
-├── schema.sql                             Future base MySQL : appel, absence, absence_historique
+├── compose.yaml                           MySQL 8 local pour le développement (docker compose up -d)
+├── schema.sql                             Base MySQL : appel, absence, absence_historique
 │
 ├── .agents/                               Consignes pour les agents IA
 │   ├── rules/01 … 05                      Règles : structure, domaine, données, développement, sécurité/RGPD
@@ -129,7 +128,7 @@ C'est le cœur de l'appli. **Un fichier = une question.**
 | **`heure.ts`** | Quelle heure est-il ? | l'horloge (ou `DEMO_MAINTENANT`) | `maintenant()` · `estEnCours(seance, heure)` · `estVerrouille(seance, heure)` · les constantes (15 min, 14 jours) |
 | **`planning.ts`** | Quel cours maintenant ? | les fichiers ICS sur GitHub | `seanceEnCours(prof, heure)` · `listeAppel(seance)` · `seancesDuJour()` · `prochaineSeance()` |
 | **`etudiants.ts`** | Qui est dans ce groupe ? | les fiches Excel et les photos de `data/` | `etudiantsDesGroupes(["BUT3-G3"])` · `photos(ids)` |
-| **`absences.ts`** | Qui était absent ou en retard ? | `.data/appels.json` | `validerAppel()` · `getAppel()` · `peutFaireAppel()` · `seancesNonSaisies()` |
+| **`absences.ts`** | Qui était absent ou en retard ? | base MySQL | `validerAppel()` · `getAppel()` · `peutFaireAppel()` · `seancesNonSaisies()` |
 | **`ecrans.ts`** | Que faut-il afficher sur cette page ? | les modules ci-dessus | `donneesEcranAppel()` · `donneesMesCours()` · `donneesRecap()` · `donneesAccueil()` |
 | **`actions.ts`** | Le navigateur veut enregistrer | les données envoyées (revérifiées) | `enregistrerAppelAction(seanceId, marques, motif)` |
 
@@ -209,7 +208,7 @@ student-row.tsx ── clic ──▶ attendance-sheet.tsx  (met à jour l'écra
                                    │                 · les étudiants sont-ils bien dans la liste ?
                                    │                 · calcule ce qui a changé → historique
                                    ▼
-                            .data/appels.json      on écrit SEULEMENT les absents et les retards
+                            MySQL (transaction)    on écrit SEULEMENT les absents et les retards
 ```
 
 Seuls les absents et les retards partent au serveur : un étudiant qui n'apparaît pas est présent.
@@ -226,7 +225,7 @@ Seuls les absents et les retards partent au serveur : un étudiant qui n'appara�
 | ajouter un prof | `data/ListeEnseignants.csv`, puis relancer le serveur |
 | mettre à jour les listes d'étudiants | les fiches `.xlsx` de `data/`, puis relancer le serveur |
 | changer une règle de l'appel (droits, verrouillage) | `server/absences.ts` |
-| passer à la base MySQL | `server/absences.ts` uniquement, selon `schema.sql` |
+| changer une requête SQL ou le stockage | `server/absences.ts` uniquement (et `schema.sql` + migration si le schéma change) |
 | brancher le lien magique | `server/enseignants.ts` (`enseignantConnecte()`) |
 | changer ce qu'affiche une page | le composant dans `components/…`, ses données dans `server/ecrans.ts` |
 | changer une couleur | `app/globals.css` (jamais de couleur écrite dans un composant) |
@@ -242,6 +241,6 @@ Seuls les absents et les retards partent au serveur : un étudiant qui n'appara�
 - **Pas d'API** : le navigateur enregistre uniquement via `server/actions.ts`.
 - **Vocabulaire en français** : séance (= « cours » à l'écran), enseignant, étudiant, appel, absence, retard.
 - **Imports avec `@/`** : `import { seanceEnCours } from "@/server/planning"`.
-- **Données réelles** : `data/` reste dans un dépôt privé, `.data/` n'est jamais commité.
+- **Données réelles** : `data/` reste dans un dépôt privé, la base MySQL et `.env.local` ne sont jamais commités.
 
 Règles complètes : `.agents/rules/`.

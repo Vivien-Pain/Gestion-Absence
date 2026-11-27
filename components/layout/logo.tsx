@@ -1,5 +1,5 @@
+import { SquareCheck } from "lucide-react";
 import Link from "next/link";
-import { LogoIcon } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
 interface LogoProps {
@@ -12,7 +12,7 @@ export function Logo({ variant = "light", href = "/dashboard" }: LogoProps) {
   return (
     <Link href={href} className="inline-flex items-center gap-2.5" aria-label="Présences, accueil">
       <span className="inline-flex size-9 items-center justify-center rounded-xl bg-primary text-white">
-        <LogoIcon />
+        <SquareCheck className="size-5" />
       </span>
       <span className={cn("text-lg font-bold", variant === "dark" ? "text-on-primary-deep" : "text-ink")}>
         Présences

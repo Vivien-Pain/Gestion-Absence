@@ -38,10 +38,12 @@
   - le dépôt GitHub reste **privé**, accès limité à l'équipe (et à l'encadrant si besoin) ; ne jamais le rendre public ni le forker en public ;
   - en fin de projet, supprimer ces données de l'historique (`git filter-repo --path data --path src/data --invert-paths`) ou supprimer le dépôt ;
   - pour une démo ou une capture, utiliser des noms fictifs.
-- `.data/` (appels enregistrés) reste **en local** : listé dans `.gitignore`, jamais poussé.
+- La base MySQL (y compris la base locale Docker) contient des données personnelles : jamais de dump commité ni partagé. `.env.local` (qui contient `DATABASE_URL`) n'est jamais commité.
 - Les exports (CSV) sont réservés aux admins et ne contiennent que les colonnes nécessaires.
 
 ## Secrets
 
-- Accès base, configuration e-mail : uniquement dans `.env.local` (jamais commité). Seule exception : l'URL **publique** du planning (dépôt GitHub de F. Mora), valeur par défaut dans `server/planning.ts`.
+- Accès base (`DATABASE_URL`), configuration e-mail : uniquement dans `.env.local` (jamais commité).
+- L'utilisateur MySQL de l'application n'a que les droits `SELECT`, `INSERT`, `UPDATE`, `DELETE` sur sa base (pas de `DROP`, pas d'`ALTER` : les migrations se lancent avec un autre compte).
+- Requêtes SQL toujours paramétrées (protection contre l'injection SQL). Seule exception : l'URL **publique** du planning (dépôt GitHub de F. Mora), valeur par défaut dans `server/planning.ts`.
 - Aucune clé ni URL privée écrite en dur dans le code.

@@ -28,7 +28,7 @@ Ce dépôt contient des skills dans `.agents/skills/`. Chaque skill est un dossi
 | Créer ou modifier un composant (`components/**`) | `mobile-first-tailwind` |
 | Modifier les styles, couleurs, polices (`app/globals.css`) | `mobile-first-tailwind` |
 | Toute classe Tailwind, même une seule | `mobile-first-tailwind` |
-| Logique pure sans interface (`lib/**`, `server/**`, Server Actions, base de données) | aucun skill d'interface ; règles `02-domaine`, `03-donnees`, `05-securite-rgpd` |
+| Logique pure sans interface (`lib/**`, `server/**`, Server Actions, base de données MySQL) | aucun skill d'interface ; règles `02-domaine`, `03-donnees`, `05-securite-rgpd` |
 | Ajouter ou modifier un skill | ce fichier, section 4 |
 
 En cas de doute, lire le skill : c'est plus rapide que de corriger après coup.
@@ -58,6 +58,6 @@ En cas de doute, lire le skill : c'est plus rapide que de corriger après coup.
 ## 5. Règles générales pour l'agent
 
 - Ne pas contourner une règle de skill, même « temporairement ». Si une règle bloque vraiment, le dire à l'utilisateur au lieu de la contourner.
-- Ne pas installer de bibliothèque d'interface (shadcn, MUI, etc.) sans accord : les composants vivent dans `components/ui`.
+- Ne pas installer de bibliothèque d'interface (shadcn, MUI, etc.) sans accord : les composants vivent dans `components/ui`. Les icônes viennent de `lucide-react`, la base de données est MySQL via `mysql2` (règles 03 et 04).
 - Ne pas écrire de code partiel : rendre des fichiers complets et fonctionnels.
 - Lancer `npm run lint` et `npm run build` avant de considérer une tâche terminée, quand c'est possible.

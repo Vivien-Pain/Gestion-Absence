@@ -13,7 +13,7 @@ import type { Appel, Enseignant, Etudiant, Seance, SeanceVue } from "@/types";
 
 /** Prépare des séances pour l'affichage : état (saisi, en cours…) et libellé des groupes. */
 async function versVues(seances: Seance[], instant: Date): Promise<SeanceVue[]> {
-  const appels = await getAppels();
+  const appels = await getAppels(seances.map((s) => s.id));
   const groupesParPromo = await Promise.all([nombreGroupes(1), nombreGroupes(2), nombreGroupes(3)]);
   return seances.map((seance) => ({
     seance,

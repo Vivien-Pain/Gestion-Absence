@@ -79,17 +79,32 @@ Avant d'écrire du balisage, réutiliser `components/ui` (import depuis `@/compo
 | Initiales | `Avatar` |
 | Bouton à deux états | `ToggleButton` (`aria-pressed`) |
 | Chiffre clé | `Stat` |
-| Icônes | `CheckIcon`, `SearchIcon`, `ChevronLeftIcon`… dans `icons.tsx` |
+| Icônes | **Lucide** : `import { Check, Search, ChevronLeft } from "lucide-react"` (voir ci-dessous) |
 
 - Fusionner les classes avec `cn()` de `@/lib/cn`.
 - Un nouveau composant générique va dans `components/ui/`, est exporté dans `components/ui/index.ts`, et expose ses variantes par props (pas de classes de couleur passées depuis l'extérieur).
 - Un composant propre à une fonctionnalité va dans `components/<fonctionnalité>/`.
 
+### Icônes (Lucide)
+
+- Uniquement `lucide-react`, importé icône par icône (`import { Check } from "lucide-react"`, jamais `import * as`).
+- Taille par classe Tailwind : `size-4` (dans un texte), `size-5` (dans un bouton). Pas de prop `size={…}`.
+- Couleur héritée du texte (`currentColor`) : placer un token sur le parent ou l'icône (`text-absent`). Interdit : prop `color="#…"`.
+- `strokeWidth` laissé par défaut (2) pour rester homogène.
+- Pas de SVG écrit à la main ; pas d'autre bibliothèque d'icônes.
+
+```tsx
+// ✓
+<Button><Check className="size-5" />Tous présents</Button>
+// ✗
+<Check size={20} color="#7A2E3A" />
+```
+
 ## 4. Accessibilité minimale
 
 - Vrais éléments : `<button>`, `<a>`/`Link`, `<input>` + `<label>`. Jamais de `onClick` sur un `div`.
 - `aria-label` sur les boutons qui n'ont qu'une icône.
-- Icônes décoratives : `aria-hidden="true"` (déjà le cas dans `icons.tsx`).
+- Icônes décoratives : `aria-hidden="true"` (Lucide l'ajoute par défaut ; ne pas lui donner d'`aria-label`, le mettre sur le bouton).
 - Contraste texte ≥ 4.5:1 : utiliser `ink` / `ink-soft` / `ink-muted` sur les fonds clairs, `on-primary-deep*` sur `primary-deep`.
 
 ## 5. Vérifier avant de rendre

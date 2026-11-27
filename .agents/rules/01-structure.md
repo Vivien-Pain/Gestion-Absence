@@ -28,7 +28,7 @@ Structure Next.js **sans dossier `src/`** : tout est à la racine du projet.
 ├── types.ts                     # Types du domaine
 ├── lib/                         # Utilitaires purs, utilisables partout (cn, format)
 ├── data/                        # Sources locales (données réelles, dépôt privé uniquement)
-└── schema.sql                   # Schéma de la future base MySQL
+└── schema.sql                   # Schéma de la base MySQL
 ```
 
 ## Règles
@@ -37,8 +37,9 @@ Structure Next.js **sans dossier `src/`** : tout est à la racine du projet.
 2. **Un module serveur = un fichier = une question** (voir l'arborescence). Avant de créer un nouveau fichier dans `server/`, vérifier qu'aucun module existant ne répond déjà à la question. Pas de sous-dossiers tant qu'un module ne dépasse pas ~300 lignes.
 3. **Sens des dépendances** : `enseignants`, `heure` et `etudiants` ne dépendent d'aucun autre module serveur ; `planning` les utilise ; `absences` utilise `planning` ; `ecrans` et `actions` assemblent le tout. Jamais d'import dans l'autre sens.
 4. **`components/ui/`** : uniquement des composants réutilisables qui ignorent le métier. Chaque composant est exporté dans `components/ui/index.ts`.
+   Les icônes ne sont pas des composants maison : elles viennent de `lucide-react`, importées directement là où elles servent.
 5. **`server/`** : chaque fichier commence par `import "server-only";` et n'est jamais importé depuis un composant client. Seule exception : `server/actions.ts`, qui commence par `"use server";`.
-6. **Stockage uniquement dans `server/absences.ts`** : le passage de `.data/appels.json` à MySQL ne doit modifier que ce fichier.
+6. **Accès à la base uniquement dans `server/absences.ts`** : c'est le seul fichier qui importe `mysql2` et crée le pool de connexions. Aucun autre module, page ou composant n'écrit de SQL. Changer de stockage ne modifie que ce fichier.
 7. **Règles métier côté serveur** (validation d'un appel, verrouillage, remplacement…). Les composants ne font qu'afficher et envoyer.
 8. **Types du domaine dans `types.ts`**, réutilisés partout.
 9. **`lib/`** : fonctions pures, sans accès réseau ni disque.

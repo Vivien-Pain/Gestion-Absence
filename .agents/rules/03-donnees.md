@@ -8,7 +8,7 @@
 | Étudiants et groupes | `data/Fiche Appel - … MMIn ….xlsx` (blocs « TD1 - G1 » avec NOM / Prénom) | `server/etudiants.ts` |
 | Enseignants (nom, prénom, e-mail) | `data/ListeEnseignants.csv` (colonnes `NOM,Prénom,Email`) | `server/enseignants.ts` |
 | Photos des étudiants | `data/trombinoscopes/MMI1…3/NOM Prénom.jpg` | `server/etudiants.ts` |
-| Appels, absences, retards, historique | `.data/appels.json` (provisoire, non commité) | `server/absences.ts` |
+| Appels, absences, retards, historique | Base **MySQL** (`schema.sql`) ; en local : `docker compose up -d` | `server/absences.ts` |
 
 - Ces fichiers contiennent des **données réelles** : commités uniquement parce que le dépôt est privé (conditions en règle 05).
 - Le planning est relu sur GitHub au plus toutes les **15 minutes** (`DUREE_CACHE_PLANNING_MS`, `server/planning.ts`). Si GitHub ne répond pas, le dernier planning chargé reste utilisé. `PLANNING_ICS_URL` (`.env.local`) permet de pointer vers un autre dossier d'ICS.
@@ -23,7 +23,12 @@
 
 Schéma de référence : **`schema.sql`** (expliqué dans `README.md`, section 5).
 
-- **MySQL 8**, InnoDB, `utf8mb4`. Noms de tables et colonnes en **français**, `snake_case`, au singulier.
+- **MySQL 8**, InnoDB, `utf8mb4` (`utf8mb4_0900_ai_ci`). Noms de tables et colonnes en **français**, `snake_case`, au singulier.
+- Pilote **`mysql2`** (API `mysql2/promise`). Aucun ORM sans accord de l'équipe.
+- Connexion par **`DATABASE_URL`** (`.env.local`), un seul **pool** créé une fois par processus dans `server/absences.ts` (réutilisé entre les requêtes, y compris en développement avec le rechargement à chaud).
+- **Requêtes paramétrées uniquement** : `pool.execute("… WHERE seance_uid = ?", [seanceId])`. Jamais de valeur concaténée dans une chaîne SQL.
+- Les lignes lues sont converties en types de `types.ts` (`Appel`, `Marques`…) dans `server/absences.ts` : le reste de l'application ne voit jamais une ligne SQL brute.
+- Les `DATETIME` sont lus et écrits en UTC (option `timezone: "Z"` du pool).
 - **La base ne stocke que ce que l'application produit.** Étudiants, enseignants et séances ne sont **pas** copiés en base : ils viennent toujours du planning ICS et des fichiers de `data/`.
 - **Pas de ligne = présent.** On n'enregistre jamais un étudiant présent.
 - 3 tables :
@@ -36,8 +41,8 @@ Schéma de référence : **`schema.sql`** (expliqué dans `README.md`, section 5
 
 - `appel` et `absence` gardent une **copie** des informations utiles au moment de l'appel (matière, groupes, horaires, nom de l'étudiant) pour que l'export reste juste si le planning ou les fiches changent.
 - À venir avec le lien magique : `lien_connexion` et `appareil` (règle 05).
-- Toute modification du schéma passe par une **migration** versionnée, jamais par une modification manuelle de la base.
-- Le stockage est entièrement dans `server/absences.ts` : passer du fichier JSON à MySQL ne modifie que ce fichier.
+- Toute modification du schéma passe par une **migration** versionnée (fichier SQL numéroté, et `schema.sql` mis à jour en même temps), jamais par une modification manuelle de la base.
+- Le stockage est entièrement dans `server/absences.ts`, qui exporte `getAppel(seanceId)`, `getAppels(seanceIds)` (seulement les séances demandées, jamais toute la table) et `validerAppel(…)`.
 
 ### Contraintes obligatoires
 
@@ -63,5 +68,5 @@ Schéma de référence : **`schema.sql`** (expliqué dans `README.md`, section 5
 
 - **Aucun route handler** (`app/api/`, `route.ts`) : le client modifie les données uniquement via des **Server Actions** de `server/actions.ts`.
 - Les arguments reçus par une Server Action sont typés `unknown` et **validés** (schéma explicite) avant tout traitement ; sinon résultat `{ ok: false, statut: 400, erreur }` avec un message clair.
-- Enregistrer un appel : `enregistrerAppelAction(seanceId, marques, motif)` avec la liste complète des absences et retards ; le serveur calcule la différence, met à jour `absence` et écrit `absence_historique` dans **une seule transaction**.
+- Enregistrer un appel : `enregistrerAppelAction(seanceId, marques, motif)` avec la liste complète des absences et retards ; le serveur calcule la différence, met à jour `appel` et `absence` et écrit `absence_historique` dans **une seule transaction** MySQL (`beginTransaction` / `commit`, `rollback` en cas d'erreur).
 - Codes d'erreur renvoyés dans `statut` : `400` données invalides, `401` non identifié, `403` pas le droit, `404` introuvable, `409` appel verrouillé sans motif.
