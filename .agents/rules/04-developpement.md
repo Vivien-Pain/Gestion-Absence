@@ -3,7 +3,7 @@
 ## TypeScript
 
 - Mode `strict`, **aucun `any`** (utiliser `unknown` puis affiner).
-- Types du domaine dans `src/types/`, réutilisés partout (pas de redéfinition locale d'un `Etudiant`).
+- Types du domaine dans `types/`, réutilisés partout (pas de redéfinition locale d'un `Etudiant`).
 - Statuts sous forme d'unions de chaînes (`"absent" | "retard"`), pas d'`enum`.
 - Pas de `// @ts-ignore` ni `eslint-disable` sans commentaire expliquant pourquoi.
 
@@ -16,7 +16,7 @@ Cette version diffère des habitudes : en cas de doute, lire `node_modules/next/
 - Typage des pages et layouts avec les aides générées `PageProps<"/route">` et `LayoutProps<"/route">`.
 - Une route dynamique avec `generateStaticParams` doit renvoyer **au moins un** paramètre.
 - Lire `searchParams`, des cookies ou l'heure courante rend le rendu dynamique : l'isoler dans un composant enveloppé de `<Suspense>`.
-- Mutations : route handlers `src/app/api/**` ou Server Actions, jamais d'accès base depuis le client.
+- Mutations : Server Actions uniquement (`server/actions/`), jamais de route handler ni d'accès base depuis le client.
 - Chaque page a ses `metadata` (`title` au minimum).
 
 ## Composants
@@ -52,4 +52,4 @@ Les noms de composants d'interface génériques peuvent rester en anglais (`Butt
 - Une branche par fonctionnalité : `feat/saisie-appel`, `fix/verrouillage-appel`.
 - Messages de commit en français, à l'impératif, préfixés : `feat:`, `fix:`, `refactor:`, `style:`, `docs:`, `chore:`.
   Exemple : `feat: enregistrer les retards dans l'historique`.
-- Ne jamais commiter `node_modules/`, `.next/`, `.env*`, ni de données réelles d'étudiants en dehors de `src/data/` (règle 05).
+- Ne jamais commiter `node_modules/`, `.next/`, `.env*`, ni de données réelles d'étudiants en dehors de `data/` (règle 05).
