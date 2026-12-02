@@ -1,7 +1,6 @@
 import "server-only";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { connection } from "next/server";
 import { slug } from "@/lib/format";
 import type { Enseignant } from "@/types";
 
@@ -16,8 +15,9 @@ import type { Enseignant } from "@/types";
  * sur le planning donne le même identifiant : c'est ce qui relie un prof à ses séances
  * (voir server/planning.ts).
  *
- * - getEnseignants()     : la liste complète (lue une fois par processus serveur) ;
- * - enseignantConnecte() : le prof qui utilise l'application.
+ * - getEnseignants()      : la liste complète (lue une fois par processus serveur) ;
+ * - enseignantParEmail()  : recherche un enseignant par son adresse ;
+ * - enseignantParId()     : retrouve un enseignant à partir du cookie reconnu.
  */
 
 const DOSSIER_DONNEES = path.join(process.cwd(), "data");
@@ -90,15 +90,11 @@ export function getEnseignants(): Promise<Enseignant[]> {
   return cache;
 }
 
-/**
- * Enseignant qui utilise l'application.
- * Provisoire (règle 05) : fixé par DEMO_ENSEIGNANT (libellé du planning, ex. « MORA Frédéric »).
- * Plus tard : retrouvé grâce au cookie de l'appareil reconnu (lien magique).
- * Un prof du planning absent du CSV reste utilisable, sans e-mail.
- */
-export async function enseignantConnecte(): Promise<Enseignant> {
-  await connection();
-  const libelle = process.env.DEMO_ENSEIGNANT ?? "MORA Frédéric";
-  const id = idEnseignant(libelle);
-  return (await getEnseignants()).find((e) => e.id === id) ?? versEnseignant(libelle);
+export async function enseignantParId(id: string): Promise<Enseignant | undefined> {
+  return (await getEnseignants()).find((enseignant) => enseignant.id === id);
+}
+
+export async function enseignantParEmail(email: string): Promise<Enseignant | undefined> {
+  const adresse = email.trim().toLowerCase();
+  return (await getEnseignants()).find((enseignant) => enseignant.email?.trim().toLowerCase() === adresse);
 }

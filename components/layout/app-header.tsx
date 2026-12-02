@@ -1,5 +1,7 @@
 import { initiales, jourCourt } from "@/lib/format";
+import { deconnexionAction } from "@/server/actions";
 import type { Enseignant } from "@/types";
+import { LogOut } from "lucide-react";
 import { Logo } from "./logo";
 
 interface AppHeaderProps {
@@ -16,13 +18,21 @@ export function AppHeader({ enseignant, jour }: AppHeaderProps) {
           <span className="hidden text-sm text-ink-muted sm:inline">
             {jourCourt(jour)} · {enseignant.libellePlanning}
           </span>
-          <button
-            type="button"
+          <span
             aria-label={`Compte de ${enseignant.prenom} ${enseignant.nom}`}
-            className="inline-flex size-11 items-center justify-center rounded-full border border-line bg-background text-sm font-semibold text-primary hover:bg-surface-muted"
+            className="inline-flex size-11 items-center justify-center rounded-full border border-line bg-background text-sm font-semibold text-primary"
           >
             {initiales(enseignant)}
-          </button>
+          </span>
+          <form action={deconnexionAction}>
+            <button
+              type="submit"
+              aria-label="Se déconnecter"
+              className="inline-flex size-11 items-center justify-center rounded-xl text-primary hover:bg-surface-muted"
+            >
+              <LogOut className="size-5" />
+            </button>
+          </form>
         </div>
       </div>
     </header>

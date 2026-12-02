@@ -7,10 +7,14 @@
 --     et du planning ICS.
 --   - On n'enregistre jamais un étudiant présent : pas de ligne = présent.
 --
--- 3 tables :
+-- Tables métier :
 --   appel              1 ligne par séance dont l'appel a été fait (même si tous présents)
 --   absence            1 ligne par étudiant absent ou en retard dans un appel
 --   absence_historique 1 ligne par changement de statut (traçabilité, RGPD)
+-- Tables d'authentification :
+--   lien_connexion     jeton de connexion à usage unique (hash uniquement)
+--   appareil           appareil reconnu (hash du cookie uniquement)
+--   limite_connexion   compteurs de limitation (clés hashées, sans e-mail ni IP en clair)
 --
 -- Les colonnes « copie » (matière, nom de l'étudiant, groupe…) figent ce qui était vrai
 -- au moment de l'appel : l'export pour la scolarité reste juste même si le planning
@@ -64,8 +68,34 @@ CREATE TABLE absence_historique (
   INDEX idx_historique_appel (appel_id, le)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
--- À venir avec le lien magique (règle 05) : tables lien_connexion et appareil
--- (hash SHA-256 des jetons, expiration, révocation).
+CREATE TABLE lien_connexion (
+  id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  enseignant_id    VARCHAR(100) NOT NULL,
+  jeton_hash       CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  cree_le          DATETIME NOT NULL,
+  expire_le        DATETIME NOT NULL,
+  utilise_le       DATETIME NULL,
+  CONSTRAINT uq_lien_connexion_jeton UNIQUE (jeton_hash),
+  INDEX idx_lien_connexion_enseignant (enseignant_id, cree_le),
+  INDEX idx_lien_connexion_expiration (expire_le, utilise_le)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+CREATE TABLE appareil (
+  id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  enseignant_id    VARCHAR(100) NOT NULL,
+  jeton_hash       CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  cree_le          DATETIME NOT NULL,
+  expire_le        DATETIME NOT NULL,
+  revoque_le       DATETIME NULL,
+  CONSTRAINT uq_appareil_jeton UNIQUE (jeton_hash),
+  INDEX idx_appareil_enseignant (enseignant_id, expire_le, revoque_le)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+CREATE TABLE limite_connexion (
+  cle_hash         CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+  fenetre_debut    DATETIME NOT NULL,
+  demandes         SMALLINT UNSIGNED NOT NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 
 -- =====================================================================

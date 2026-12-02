@@ -7,7 +7,7 @@ import { PageLoading } from "@/components/layout/page-loading";
 import { jourParis } from "@/lib/format";
 import { getAppel, peutFaireAppel } from "@/server/absences";
 import { donneesEcranAppel } from "@/server/ecrans";
-import { enseignantConnecte } from "@/server/enseignants";
+import { enseignantConnecte } from "@/server/connexion";
 import { maintenant } from "@/server/heure";
 import { getSeance } from "@/server/planning";
 

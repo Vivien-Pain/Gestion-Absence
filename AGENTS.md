@@ -37,14 +37,14 @@ Documentation détaillée : `README.md` (fonctionnel, base de données cible, ch
 - **Next.js 16.4** (App Router, `cacheComponents: true`, `partialPrefetching: true`, Turbopack), **React 19.3**, **TypeScript strict**.
 - **Tailwind CSS v4** via `@tailwindcss/turbopack` ; palette par défaut désactivée, uniquement les tokens de `app/globals.css`.
 - **Lucide** (`lucide-react`) : seule bibliothèque d'icônes, importée directement dans les composants (`import { Check } from "lucide-react"`). Plus de SVG écrit à la main.
-- **MySQL 8** pour la base de données, via le pilote `mysql2` (API `mysql2/promise`, pool de connexions). Schéma dans `schema.sql` (seulement les absences et retards). Tout l'accès à la base est dans `server/absences.ts`. Base locale de développement : `docker compose up -d` (`compose.yaml`, charge `schema.sql` au premier démarrage).
+- **MySQL 8** pour la base de données, via le pilote `mysql2` (API `mysql2/promise`, pool de connexions). Schéma dans `schema.sql` (appels, absences et empreintes d'authentification). Tout l'accès à la base est dans `server/absences.ts`. Base locale et Mailpit : `docker compose up -d` (`compose.yaml`, charge `schema.sql` au premier démarrage).
 - Police Inter (`@fontsource-variable/inter`), `read-excel-file` (fiches d'appel), `sharp` (miniatures photos), `server-only`.
 
 ## 3. Commandes
 
 ```bash
 npm install
-docker compose up -d # MySQL local (base « presences », schema.sql chargé au premier démarrage)
+docker compose up -d # MySQL local et Mailpit (http://localhost:8025)
 npm run dev          # http://localhost:3000
 npm run lint
 npm run build
@@ -58,9 +58,11 @@ Variables d'environnement (`.env.local`, jamais commité) :
 | Variable | Rôle | Défaut |
 |---|---|---|
 | `DATABASE_URL` | **Obligatoire.** Connexion MySQL ; avec `compose.yaml` : `mysql://presences:presences@localhost:3306/presences` | — |
-| `DEMO_ENSEIGNANT` | Enseignant « connecté » tant que le lien magique n'existe pas | `MORA Frédéric` |
 | `PLANNING_ICS_URL` | Dossier contenant `mmi1.ics`, `mmi2.ics`, `mmi3.ics` | `https://raw.githubusercontent.com/frederic-mora/edt-ics/main/ics` |
 | `DEMO_MAINTENANT` | Simuler un autre instant (ISO 8601) | heure réelle |
+| `APP_BASE_URL` | Origine utilisée dans les liens magiques | `http://localhost:3000` en développement |
+| `SMTP_HOST`, `SMTP_PORT` | Serveur et port SMTP | `127.0.0.1`, `1025` en développement |
+| `SMTP_SECURE`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` | Sécurité, expéditeur et authentification SMTP éventuelle | Mailpit local sans authentification |
 
 Exemple : `DEMO_MAINTENANT=2026-11-17T09:30:00Z npm run dev` affiche le TD R5.DWeb-DI.05 du BUT3-G3.
 
@@ -69,7 +71,7 @@ Exemple : `DEMO_MAINTENANT=2026-11-17T09:30:00Z npm run dev` affiche le TD R5.DW
 ```
 app/                    pages et layouts uniquement — aucun app/api/, aucun route.ts
   page.tsx              redirige vers /dashboard
-  connexion/            formulaire e-mail (lien magique à venir)
+  connexion/            formulaire e-mail et validation du lien magique
   dashboard/            appel du cours en cours
     cours/              mes cours d'un jour, appels non faits, recherche de remplacement
     appel/[seanceId]/   saisie, puis confirmation/ (récapitulatif)
@@ -77,7 +79,9 @@ components/
   ui/                   composants génériques (Button, Badge, Card, TextField, Avatar, ToggleButton, Stat) exportés dans index.ts
   layout/ appel/ cours/ seances/ connexion/   composants par domaine
 server/                 un fichier = un module ; chacun commence par import "server-only";
-  enseignants.ts        qui est le prof ? liste CSV, identifiant « mora-frederic », enseignantConnecte()
+  enseignants.ts        liste CSV et identifiants enseignants
+  connexion.ts          lien magique, cookie d'appareil reconnu
+  courriels.ts          envoi SMTP (Mailpit en local)
   heure.ts              quelle heure est-il ? maintenant(), estEnCours(), estVerrouille(), dates ICS, constantes
   planning.ts           quel cours ? ICS + croisement prof/heure : seanceEnCours(), listeAppel()
   etudiants.ts          étudiants des groupes (fiches Excel) et photos (trombinoscopes)
@@ -119,7 +123,7 @@ Règles clés :
 
 ## 6. Données
 
-**Base de données : on ne stocke que les absences et les retards** (pas de ligne = présent). 3 tables (`schema.sql`) : `appel` (une ligne par séance dont l'appel est fait), `absence` (`type` = `absent` | `retard`), `absence_historique`. Étudiants, profs et séances ne sont pas copiés en base : ils viennent du planning et de `data/`.
+**Base de données :** absences/retards (pas de ligne = présent) et empreintes des liens/appareils de connexion. Les étudiants, profs et séances ne sont pas copiés en base : ils viennent du planning et de `data/`. E-mails et IP ne sont pas conservés en clair dans les compteurs de limitation.
 
 - **MySQL** : MySQL 8, InnoDB, `utf8mb4`, pilote `mysql2/promise`. Un seul pool créé dans `server/absences.ts` à partir de `DATABASE_URL`. **Requêtes paramétrées uniquement** (`?` avec `execute`), jamais de concaténation de chaînes SQL. Enregistrer un appel (`appel` + `absence` + `absence_historique`) se fait dans **une transaction**. Dates en `DATETIME` UTC. Schéma modifié uniquement par migration versionnée.
 
@@ -152,7 +156,7 @@ Règles clés :
 
 ## 9. Sécurité et RGPD
 
-- Identification cible : **lien magique** (jeton 32 octets, hash SHA-256 stocké, usage unique, 15 min) puis **appareil reconnu** par cookie `HttpOnly`, `Secure`, `SameSite=Lax`, révocable. Provisoire : `DEMO_ENSEIGNANT` — à ne pas déployer en l'état.
+- Identification locale : **lien magique** (jeton 32 octets, hash SHA-256 stocké, usage unique, 15 min) puis **appareil reconnu** par cookie `HttpOnly`, `Secure`, `SameSite=Lax`, 30 jours et révocable par déconnexion. Mailpit ne doit jamais envoyer de vrais e-mails ; relais et expéditeur de production à valider avec l'Université.
 - Chaque accès serveur vérifie l'identité **et** le droit sur la séance ; un enseignant ne voit jamais les absences d'une séance qui ne le concerne pas.
 - Photos des étudiants : jamais dans `public/`, envoyées en miniature (96 px, data URI) seulement après vérification du droit ; le chemin du fichier ne quitte jamais le serveur.
 - `data/` contient des données réelles, commitées uniquement parce que le dépôt est **privé** ; jamais de vraies données dans les tests, captures ou démos (noms fictifs). La base (même locale) contient des données personnelles : jamais exportée, partagée ni committée.
@@ -167,4 +171,4 @@ Règles clés :
 
 ## 11. À venir
 
-Lien magique et appareils (dans `server/enseignants.ts`), `app/admin/` (justifications, export CSV), PWA hors-ligne (service worker, file d'envoi IndexedDB), tests des règles de `server/absences.ts` et `server/heure.ts` (verrouillage, remplacement, idempotence).
+Administration (`app/admin/`, justifications, export CSV et révocation administrative des appareils), PWA hors-ligne (service worker, file d'envoi IndexedDB), tests des règles de `server/absences.ts` et `server/heure.ts` (verrouillage, remplacement, idempotence).

@@ -2,14 +2,14 @@
 
 ## Identification sans mot de passe
 
-> Provisoire : en attendant le lien magique, l'enseignant connecté est fixé par `DEMO_ENSEIGNANT` (`enseignantConnecte()`, `server/enseignants.ts`). À ne pas déployer en l'état.
+> En local, les demandes de lien sont capturées par Mailpit. La configuration d'envoi et l'expéditeur de production restent à valider avec l'Université ; ne pas déployer avec Mailpit.
 
 - Connexion par **lien magique** envoyé à l'e-mail de l'enseignant, puis **appareil reconnu** par cookie.
 - Jetons générés avec un générateur **cryptographique** (32 octets minimum) ; seul leur **hash SHA-256** est stocké en base.
 - Lien magique : **usage unique**, valable **15 minutes**.
 - Cookie appareil : `HttpOnly`, `Secure`, `SameSite=Lax`, révocable par un admin.
 - Réponse identique que l'e-mail existe ou non (aucune énumération des comptes).
-- Limiter le nombre de demandes de lien par e-mail et par adresse IP.
+- Les demandes sont limitées à 5 par heure et par e-mail, et à 20 par heure et par adresse IP.
 - Interdit : identifiant ou jeton dans une URL permanente, mot de passe, connexion par simple QR code.
 
 ## Rôles et droits

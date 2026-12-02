@@ -31,7 +31,7 @@ Schéma de référence : **`schema.sql`** (expliqué dans `README.md`, section 5
 - Les `DATETIME` sont lus et écrits en UTC (option `timezone: "Z"` du pool).
 - **La base ne stocke que ce que l'application produit.** Étudiants, enseignants et séances ne sont **pas** copiés en base : ils viennent toujours du planning ICS et des fichiers de `data/`.
 - **Pas de ligne = présent.** On n'enregistre jamais un étudiant présent.
-- 3 tables :
+- Tables métier d'appel :
 
   | Table | Une ligne = |
   |---|---|
@@ -40,7 +40,8 @@ Schéma de référence : **`schema.sql`** (expliqué dans `README.md`, section 5
   | `absence_historique` | un changement de statut (qui, quand, avant, après, motif) |
 
 - `appel` et `absence` gardent une **copie** des informations utiles au moment de l'appel (matière, groupes, horaires, nom de l'étudiant) pour que l'export reste juste si le planning ou les fiches changent.
-- À venir avec le lien magique : `lien_connexion` et `appareil` (règle 05).
+- Authentification : `lien_connexion` stocke uniquement le hash SHA-256 du lien temporaire ; `appareil` stocke uniquement le hash du cookie reconnu ; `limite_connexion` stocke des clés hashées, jamais l'e-mail ou l'IP en clair.
+- Le SMTP de développement est Mailpit (`compose.yaml`) : aucun e-mail n'est envoyé sur Internet. Les paramètres d'un SMTP de production restent à valider avec l'Université.
 - Toute modification du schéma passe par une **migration** versionnée (fichier SQL numéroté, et `schema.sql` mis à jour en même temps), jamais par une modification manuelle de la base.
 - Le stockage est entièrement dans `server/absences.ts`, qui exporte `getAppel(seanceId)`, `getAppels(seanceIds)` (seulement les séances demandées, jamais toute la table) et `validerAppel(…)`.
 

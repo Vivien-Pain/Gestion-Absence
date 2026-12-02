@@ -5,7 +5,7 @@ import { NoCourse } from "@/components/appel/no-course";
 import { AppHeader } from "@/components/layout/app-header";
 import { PageLoading } from "@/components/layout/page-loading";
 import { jourParis } from "@/lib/format";
-import { enseignantConnecte } from "@/server/enseignants";
+import { enseignantConnecte } from "@/server/connexion";
 import { maintenant } from "@/server/heure";
 import { donneesAccueil, donneesEcranAppel } from "@/server/ecrans";
 import { seanceEnCours } from "@/server/planning";

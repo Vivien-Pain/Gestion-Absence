@@ -9,7 +9,7 @@ import { SessionItem } from "@/components/seances/session-item";
 import { ChevronLeft } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
 import { jourParis } from "@/lib/format";
-import { enseignantConnecte } from "@/server/enseignants";
+import { enseignantConnecte } from "@/server/connexion";
 import { maintenant } from "@/server/heure";
 import { donneesMesCours } from "@/server/ecrans";
 

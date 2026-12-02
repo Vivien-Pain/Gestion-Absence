@@ -10,7 +10,7 @@ Application web (mobile et ordinateur) qui permet aux enseignants et aux vacatai
 2. [L'idée](#2-lidée)
 3. [Comment fonctionne l'appli](#3-comment-fonctionne-lappli)
 4. [Les modules du serveur](#4-les-modules-du-serveur)
-5. [La base de données : seulement les absences et les retards](#5-la-base-de-données--seulement-les-absences-et-les-retards)
+5. [La base de données : appels, absences et authentification](#5-la-base-de-données--appels-absences-et-authentification)
 6. [Règles métier](#6-règles-métier)
 7. [Écrans et routes](#7-écrans-et-routes)
 8. [Structure du projet](#8-structure-du-projet)
@@ -54,7 +54,7 @@ flowchart LR
 
 En clair :
 
-1. **Le prof ouvre l'appli.** Le module `enseignants` sait qui il est (pour l'instant via `DEMO_ENSEIGNANT`, plus tard grâce au cookie de son appareil). Chaque prof a un identifiant calculé à partir de son nom : `MORA Frédéric` → `mora-frederic`.
+1. **Le prof ouvre l'appli.** Il demande un lien par e-mail ; après confirmation, le module `connexion` retrouve son identité grâce au cookie de l'appareil reconnu. Chaque prof a un identifiant calculé à partir de son nom : `MORA Frédéric` → `mora-frederic`.
 2. **L'appli lit l'heure.** Le module `heure` donne « maintenant » (on peut le simuler avec `DEMO_MAINTENANT`).
 3. **L'appli cherche le cours.** Le module `planning` télécharge les fichiers ICS (un par promo) et découpe chaque titre :
 
@@ -79,7 +79,7 @@ S'il n'y a pas de cours en ce moment, l'accueil affiche le **prochain cours** et
 | Photos des étudiants | `data/trombinoscopes/MMI1…3/NOM Prénom.jpg` | `server/etudiants.ts` |
 | **Absences et retards** | **produits par l'appli** : base MySQL | `server/absences.ts` |
 
-Les quatre premières lignes sont des **données de référence** : l'appli les lit, ne les modifie jamais et ne les recopie pas. Seule la dernière est écrite par l'appli.
+Les quatre premières lignes sont des **données de référence** : l'appli les lit, ne les modifie jamais et ne les recopie pas. MySQL contient les appels/absences produits par l'appli et les empreintes nécessaires à l'authentification ; les données personnelles des étudiants ne sont pas utilisées pour se connecter.
 
 ## 4. Les modules du serveur
 
@@ -87,7 +87,9 @@ Tout le code serveur tient dans `server/`, un fichier par rôle :
 
 | Fichier | Rôle | Fonctions principales |
 |---|---|---|
-| `enseignants.ts` | **Qui est le prof ?** Lit la liste des profs, calcule leur identifiant à partir du nom | `enseignantConnecte()`, `idEnseignant()`, `getEnseignants()` |
+| `enseignants.ts` | Lit la liste des profs et calcule leur identifiant à partir du nom | `idEnseignant()`, `getEnseignants()` |
+| `connexion.ts` | Demande et valide les liens magiques ; lit le cookie de l'appareil | `enseignantConnecte()`, `demanderLienConnexion()` |
+| `courriels.ts` | Envoie les e-mails de connexion par SMTP (Mailpit en local) | `envoyerLienConnexion()` |
 | `heure.ts` | **Quelle heure est-il ?** L'instant courant et les comparaisons de temps | `maintenant()`, `estEnCours()`, `estVerrouille()`, `dateIcsVersIso()` |
 | `planning.ts` | **Quel cours, quels groupes, quels étudiants ?** Lit le planning et croise prof + heure | `seanceEnCours(prof, heure)`, `listeAppel(seance)`, `seancesDuJour()` |
 | `etudiants.ts` | Lit les fiches d'appel et les photos | `etudiantsDesGroupes()`, `photos()` |
@@ -99,7 +101,7 @@ Le sens des dépendances est toujours le même : `enseignants` et `heure` ne dé
 
 Les types partagés (`Enseignant`, `Etudiant`, `Seance`, `Appel`…) sont tous dans `types.ts`.
 
-## 5. La base de données : seulement les absences et les retards
+## 5. La base de données : appels, absences et authentification
 
 Schéma complet : **[`schema.sql`](schema.sql)**. Tout l'accès à la base est dans `server/absences.ts` (pilote `mysql2`, requêtes paramétrées, une transaction par enregistrement).
 
@@ -110,7 +112,7 @@ Schéma complet : **[`schema.sql`](schema.sql)**. Tout l'accès à la base est d
 
 Les étudiants, les profs et les séances **ne sont pas stockés** en base : ils viennent toujours du planning et des fichiers. La base ne contient que ce que l'appli produit.
 
-### Les 3 tables
+### Les tables métier d'appel
 
 ```mermaid
 erDiagram
@@ -155,6 +157,8 @@ erDiagram
 | `absence` | un étudiant **absent** ou **en retard** dans un appel | Le cœur de la base. `type` ne peut valoir que `absent` ou `retard`. |
 | `absence_historique` | un changement de statut | Traçabilité (RGPD, contestations) : qui a changé quoi, quand, et pourquoi. |
 
+L'authentification ajoute `lien_connexion` (hash du jeton à usage unique), `appareil` (hash du cookie reconnu) et `limite_connexion` (compteurs associés à des clés hashées). Aucun jeton, e-mail ou adresse IP n'est stocké en clair dans ces tables.
+
 ### Exemple
 
 TD R5.DWeb-DI.05, BUT3-G3, 14 étudiants : Jean Dupont absent, Léa Martin en retard.
@@ -192,7 +196,8 @@ Les délais (15 min, 14 jours de rappel) sont des constantes de `server/heure.ts
 | Route | Écran |
 |---|---|
 | `/` | Redirige vers `/dashboard` |
-| `/connexion` | Saisie de l'e-mail (envoi du lien magique à venir) |
+| `/connexion` | Demande d'un lien magique |
+| `/connexion/validation` | Confirmation d'un lien magique |
 | `/dashboard` | Appel du cours en cours ; sinon prochain cours et appels oubliés |
 | `/dashboard/appel/{seanceId}` | Saisie d'un appel (prérempli s'il existe déjà), avec la photo des étudiants |
 | `/dashboard/appel/{seanceId}/confirmation` | Récapitulatif : présents, absents, retards |
@@ -222,12 +227,20 @@ Next.js 16 (App Router), **sans dossier `src/`**. Le rôle de chaque fichier et 
 
 ## 9. Installation
 
-Stack : **Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + Lucide (icônes) + MySQL 8 (`mysql2`)**.
+Stack : **Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + Lucide (icônes) + MySQL 8 (`mysql2`) + Nodemailer**.
 
 ```bash
 npm install
-docker compose up -d   # MySQL 8 local, schema.sql chargé au premier démarrage
+docker compose up -d   # MySQL 8 et Mailpit
 npm run dev            # http://localhost:3000
+```
+
+Mailpit reçoit les e-mails sans les transmettre sur Internet : la boîte de réception locale est sur http://localhost:8025 et le SMTP écoute sur `127.0.0.1:1025`.
+
+Si la base MySQL existait déjà avant l'ajout de l'authentification, appliquez la migration :
+
+```powershell
+Get-Content .\migrations\001-authentification.sql -Raw | docker compose exec -T mysql mysql -u root -ppresences-root presences
 ```
 
 Variables (`.env.local`, jamais commité) :
@@ -235,9 +248,13 @@ Variables (`.env.local`, jamais commité) :
 | Variable | Rôle | Défaut |
 |---|---|---|
 | `DATABASE_URL` | **Obligatoire.** Connexion MySQL ; avec `compose.yaml` : `mysql://presences:presences@localhost:3306/presences` | — |
-| `DEMO_ENSEIGNANT` | Prof « connecté » tant que le lien magique n'existe pas (libellé du planning) | `MORA Frédéric` |
 | `DEMO_MAINTENANT` | Simuler un autre instant (ISO 8601) | heure réelle |
 | `PLANNING_ICS_URL` | Dossier contenant `mmi1.ics`, `mmi2.ics`, `mmi3.ics` | dépôt GitHub de F. Mora |
+| `APP_BASE_URL` | Origine utilisée dans les liens magiques | `http://localhost:3000` en développement |
+| `SMTP_HOST`, `SMTP_PORT` | Serveur et port SMTP | `127.0.0.1`, `1025` en développement |
+| `SMTP_SECURE` | TLS direct (`true`/`false`) | `false` |
+| `SMTP_FROM` | Adresse d'expéditeur | `Présences <no-reply@presences.test>` en développement |
+| `SMTP_USER`, `SMTP_PASSWORD` | Authentification SMTP si nécessaire ; à renseigner ensemble | non définis |
 
 Exemple : `DEMO_MAINTENANT=2026-11-17T09:30:00Z npm run dev` affiche le TD R5.DWeb-DI.05 du BUT3-G3.
 
@@ -249,14 +266,15 @@ npm run build
 bash .agents/skills/mobile-first-tailwind/scripts/check.sh
 ```
 
-## 10. Identification sans mot de passe (à venir)
+## 10. Identification sans mot de passe
 
-1. Le prof saisit son e-mail (il doit figurer dans `ListeEnseignants.csv`).
-2. Le serveur envoie un **lien magique** à usage unique, valable 15 min (seul le hash SHA-256 du jeton est stocké).
-3. Au clic, l'**appareil est reconnu** par un cookie `HttpOnly`, `Secure`, `SameSite=Lax`, révocable par un admin.
-4. Ensuite, plus rien à taper : `enseignantConnecte()` retrouve le prof grâce au cookie au lieu de `DEMO_ENSEIGNANT`.
+1. Le prof saisit son e-mail, qui doit figurer dans `ListeEnseignants.csv`.
+2. Le serveur renvoie la même confirmation que l'adresse existe ou non et limite les demandes à 5 par heure et par e-mail, et 20 par heure et par IP.
+3. En développement local, le message arrive dans Mailpit. Le lien est à usage unique, expire après 15 minutes et seul son hash SHA-256 est stocké.
+4. Après confirmation, un cookie `HttpOnly`, `SameSite=Lax` et `Secure` en production reconnaît l'appareil pendant 30 jours. Seul le hash de son jeton est stocké ; la déconnexion révoque l'appareil.
+5. `enseignantConnecte()` vérifie le cookie au lieu de `DEMO_ENSEIGNANT`.
 
-Pourquoi : les vacataires n'ont pas de compte universitaire mais ont un e-mail, et il n'y a aucun mot de passe à retenir ni à voler. Détail : `.agents/rules/05-securite-rgpd.md`.
+Mailpit est réservé au développement local : aucun message n'est envoyé à un vrai destinataire. Le SMTP et l'expéditeur de production restent à valider avec l'Université. Détail : `.agents/rules/05-securite-rgpd.md`.
 
 ## 11. Charte graphique
 
@@ -275,9 +293,8 @@ Ces valeurs sont des tokens de `app/globals.css` ; aucune valeur arbitraire dans
 
 ## 12. Feuille de route et questions ouvertes
 
-1. **Identification** : lien magique, appareil reconnu, révocation.
+1. **Administration** : justifications, export CSV pour la scolarité et révocation des appareils par un admin.
 2. **PWA et hors-ligne** : manifest, service worker, file d'envoi si le réseau coupe en salle.
-3. **Administration** : justifications, export CSV pour la scolarité.
-4. **Tests réels** avec quelques enseignants et vacataires, mesure du temps de saisie.
+3. **Tests réels** avec quelques enseignants et vacataires, mesure du temps de saisie.
 
 À clarifier avec l'encadrant ou l'administration : qui utilise les absences ensuite et sous quel format, délai de modification libre, durée de conservation (RGPD), hébergement et envoi d'e-mails, appel complet ou non pour les CM.

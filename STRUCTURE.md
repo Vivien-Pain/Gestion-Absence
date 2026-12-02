@@ -39,7 +39,8 @@ Le dépôt est rangé en trois couches. Chaque couche n'utilise que celle du des
 │   ├── not-found.tsx                      Page 404 (« Ce cours n'existe pas »)
 │   ├── favicon.ico
 │   ├── connexion/
-│   │   └── page.tsx                       /connexion : saisie de l'e-mail (lien magique à venir)
+│   │   ├── page.tsx                       /connexion : demande d'un lien magique
+│   │   └── validation/page.tsx             Confirmation d'un lien magique
 │   └── dashboard/
 │       ├── page.tsx                       /dashboard : l'appel du cours en cours, sinon le prochain cours
 │       ├── cours/
@@ -81,6 +82,8 @@ Le dépôt est rangé en trois couches. Chaque couche n'utilise que celle du des
 │
 ├── server/                                LOGIQUE (exécutée uniquement sur le serveur)
 │   ├── enseignants.ts                     ① Qui est le prof ?
+│   ├── connexion.ts                       Authentification et cookie de l'appareil reconnu
+│   ├── courriels.ts                       Envoi SMTP (Mailpit en local)
 │   ├── heure.ts                           ② Quelle heure est-il ?
 │   ├── planning.ts                        ③ Quel cours, quels groupes, quels étudiants ?
 │   ├── etudiants.ts                       Étudiants des groupes et leurs photos
@@ -98,7 +101,7 @@ Le dépôt est rangé en trois couches. Chaque couche n'utilise que celle du des
 │   ├── ListeEnseignants.csv               NOM, Prénom, Email des profs
 │   └── trombinoscopes/MMI1, MMI2, MMI3/   Une photo « NOM Prénom.jpg » par étudiant
 │
-├── compose.yaml                           MySQL 8 local pour le développement (docker compose up -d)
+├── compose.yaml                           MySQL 8 et Mailpit locaux (docker compose up -d)
 ├── schema.sql                             Base MySQL : appel, absence, absence_historique
 │
 ├── .agents/                               Consignes pour les agents IA
@@ -124,13 +127,15 @@ C'est le cœur de l'appli. **Un fichier = une question.**
 
 | Fichier | La question | Ce qu'il lit | Ce qu'il fournit |
 |---|---|---|---|
-| **`enseignants.ts`** | Qui est le prof ? | `data/ListeEnseignants.csv` | `enseignantConnecte()` → le prof qui utilise l'appli · `idEnseignant("MORA Frédéric")` → `mora-frederic` |
+| **`enseignants.ts`** | Qui est le prof ? | `data/ListeEnseignants.csv` | `enseignantParId()` · `enseignantParEmail()` · `idEnseignant("MORA Frédéric")` → `mora-frederic` |
+| **`connexion.ts`** | Qui utilise l'application ? | Cookie d'appareil et base MySQL | `enseignantConnecte()` · `demanderLienConnexion()` |
+| **`courriels.ts`** | Comment envoyer un lien ? | Variables SMTP (Mailpit en local) | `envoyerLienConnexion()` |
 | **`heure.ts`** | Quelle heure est-il ? | l'horloge (ou `DEMO_MAINTENANT`) | `maintenant()` · `estEnCours(seance, heure)` · `estVerrouille(seance, heure)` · les constantes (15 min, 14 jours) |
 | **`planning.ts`** | Quel cours maintenant ? | les fichiers ICS sur GitHub | `seanceEnCours(prof, heure)` · `listeAppel(seance)` · `seancesDuJour()` · `prochaineSeance()` |
 | **`etudiants.ts`** | Qui est dans ce groupe ? | les fiches Excel et les photos de `data/` | `etudiantsDesGroupes(["BUT3-G3"])` · `photos(ids)` |
 | **`absences.ts`** | Qui était absent ou en retard ? | base MySQL | `validerAppel()` · `getAppel()` · `peutFaireAppel()` · `seancesNonSaisies()` |
 | **`ecrans.ts`** | Que faut-il afficher sur cette page ? | les modules ci-dessus | `donneesEcranAppel()` · `donneesMesCours()` · `donneesRecap()` · `donneesAccueil()` |
-| **`actions.ts`** | Le navigateur veut enregistrer | les données envoyées (revérifiées) | `enregistrerAppelAction(seanceId, marques, motif)` |
+| **`actions.ts`** | Le navigateur demande/valide un lien ou enregistre un appel | les données envoyées (revérifiées) | `demanderLienConnexionAction()` · `validerLienConnexionAction()` · `enregistrerAppelAction()` |
 
 ### Qui utilise qui
 
@@ -149,7 +154,7 @@ C'est le cœur de l'appli. **Un fichier = une question.**
           ecrans.ts             actions.ts              ← assemblent pour les pages / le navigateur
 ```
 
-Les flèches vont toujours vers le bas : un module du haut n'importe jamais un module du bas.
+`connexion.ts` utilise les fonctions de stockage de `absences.ts` ; les modules métier restent indépendants de l'authentification.
 
 ### Comment le planning trouve le cours
 
@@ -175,7 +180,7 @@ R5.DWeb-DI.05 TD MORA Frédéric, BUT3-G3
 ```
 navigateur ── GET /dashboard ──▶ app/dashboard/page.tsx
                                    │
-                                   ├─ enseignantConnecte()        server/enseignants.ts   → MORA Frédéric
+                                   ├─ enseignantConnecte()        server/connexion.ts     → enseignant du cookie reconnu
                                    ├─ maintenant()                server/heure.ts         → mardi 10:30
                                    ├─ seanceEnCours(prof, heure)  server/planning.ts      → TD R5.DWeb-DI.05, BUT3-G3
                                    └─ donneesEcranAppel(…)        server/ecrans.ts
@@ -213,6 +218,18 @@ student-row.tsx ── clic ──▶ attendance-sheet.tsx  (met à jour l'écra
 
 Seuls les absents et les retards partent au serveur : un étudiant qui n'apparaît pas est présent.
 
+### C. L'enseignant demande son lien de connexion
+
+```
+login-form.tsx ── Server Action ──▶ actions.ts
+                                      ├─ recherche l'adresse dans ListeEnseignants.csv
+                                      ├─ limite les demandes par adresse e-mail et IP
+                                      ├─ stocke le hash SHA-256 du lien temporaire
+                                      └─ courriels.ts ── SMTP local ──▶ Mailpit (http://localhost:8025)
+```
+
+Le jeton de connexion est à usage unique et expire après 15 minutes. Après confirmation, un autre jeton d'appareil est mis dans le cookie ; seule son empreinte est conservée en base. La déconnexion révoque cet appareil.
+
 ---
 
 ## 5. « Je veux modifier… » → quel fichier ?
@@ -226,7 +243,8 @@ Seuls les absents et les retards partent au serveur : un étudiant qui n'appara�
 | mettre à jour les listes d'étudiants | les fiches `.xlsx` de `data/`, puis relancer le serveur |
 | changer une règle de l'appel (droits, verrouillage) | `server/absences.ts` |
 | changer une requête SQL ou le stockage | `server/absences.ts` uniquement (et `schema.sql` + migration si le schéma change) |
-| brancher le lien magique | `server/enseignants.ts` (`enseignantConnecte()`) |
+| modifier l'identification ou le cookie | `server/connexion.ts` |
+| modifier l'envoi d'e-mail | `server/courriels.ts` |
 | changer ce qu'affiche une page | le composant dans `components/…`, ses données dans `server/ecrans.ts` |
 | changer une couleur | `app/globals.css` (jamais de couleur écrite dans un composant) |
 | ajouter un bouton, un badge… | réutiliser `components/ui/` |
@@ -238,7 +256,7 @@ Seuls les absents et les retards partent au serveur : un étudiant qui n'appara�
 - **Les pages ne calculent rien** : elles demandent leurs données à `server/` puis les passent aux composants.
 - **Les composants ne cherchent jamais de données** : ils affichent ce qu'on leur donne.
 - **Seuls 3 composants tournent dans le navigateur** (`"use client"`) : `attendance-sheet.tsx`, `toggle-button.tsx`, `login-form.tsx`. Tout le reste est rendu sur le serveur.
-- **Pas d'API** : le navigateur enregistre uniquement via `server/actions.ts`.
+- **Pas d'API** : le navigateur modifie les données uniquement via `server/actions.ts`.
 - **Vocabulaire en français** : séance (= « cours » à l'écran), enseignant, étudiant, appel, absence, retard.
 - **Imports avec `@/`** : `import { seanceEnCours } from "@/server/planning"`.
 - **Données réelles** : `data/` reste dans un dépôt privé, la base MySQL et `.env.local` ne sont jamais commités.

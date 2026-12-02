@@ -11,9 +11,9 @@ import type { Appel, ChangementHistorique, Enseignant, EtatSeance, Etudiant, Mar
  * L'« appel » (une ligne par séance) sert seulement à distinguer « tout le monde était là »
  * de « l'appel n'a pas été fait ».
  *
- * Stockage : base MySQL décrite dans schema.sql (tables appel, absence, absence_historique).
+ * Stockage : base MySQL décrite dans schema.sql (appels, absences et données d'authentification).
  * C'est le SEUL fichier qui accède à la base (règle 01) : les lignes SQL sont converties ici
- * en types du domaine (types.ts), le reste de l'application ne les voit jamais.
+ * en données du domaine, le reste de l'application ne voit jamais de ligne SQL brute.
  * Toutes les requêtes sont paramétrées (« ? »), toutes les dates sont en UTC.
  */
 
@@ -104,6 +104,142 @@ export async function getAppel(seanceId: string): Promise<Appel | undefined> {
 /** Appels déjà faits parmi ces séances : { [seanceId]: appel }. Une séance absente du résultat n'a pas d'appel. */
 export async function getAppels(seanceIds: string[]): Promise<Record<string, Appel>> {
   return (await lireAppels(base(), Array.from(new Set(seanceIds)))).appels;
+}
+
+interface LigneLimiteConnexion extends RowDataPacket {
+  demandes: number;
+}
+
+interface LigneJetonConnexion extends RowDataPacket {
+  enseignant_id: string;
+}
+
+async function incrementerLimiteConnexion(
+  connexion: PoolConnection,
+  cleHash: string,
+  instant: Date,
+  limite: number,
+): Promise<boolean> {
+  const debutFenetre = new Date(instant.getTime() - 60 * 60 * 1000);
+  await connexion.execute(
+    `INSERT INTO limite_connexion (cle_hash, fenetre_debut, demandes)
+     VALUES (?, ?, 1)
+     ON DUPLICATE KEY UPDATE
+       demandes = IF(fenetre_debut <= ?, 1, LEAST(demandes + 1, 65535)),
+       fenetre_debut = IF(fenetre_debut <= ?, ?, fenetre_debut)`,
+    [cleHash, instant, debutFenetre, debutFenetre, instant],
+  );
+  const [lignes] = await connexion.execute<LigneLimiteConnexion[]>(
+    "SELECT demandes FROM limite_connexion WHERE cle_hash = ?",
+    [cleHash],
+  );
+  return (lignes[0]?.demandes ?? limite + 1) <= limite;
+}
+
+/** Enregistre une demande de lien après limitation par adresse e-mail et adresse IP. */
+export async function enregistrerDemandeLienConnexion(
+  enseignantId: string | null,
+  jetonHash: string | null,
+  empreinteEmail: string,
+  empreinteIp: string,
+  instant: Date,
+  expireLe: Date,
+): Promise<boolean> {
+  const connexion = await base().getConnection();
+  try {
+    await connexion.beginTransaction();
+    const seuilNettoyage = new Date(instant.getTime() - 60 * 60 * 1000);
+    await connexion.execute("DELETE FROM lien_connexion WHERE expire_le <= ?", [instant]);
+    await connexion.execute(
+      "DELETE FROM appareil WHERE expire_le <= ? OR revoque_le <= ?",
+      [instant, seuilNettoyage],
+    );
+    await connexion.execute("DELETE FROM limite_connexion WHERE fenetre_debut <= ?", [seuilNettoyage]);
+    const limites = [
+      { cle: empreinteEmail, maximum: 5 },
+      { cle: empreinteIp, maximum: 20 },
+    ].sort((a, b) => a.cle.localeCompare(b.cle));
+    let autorisee = true;
+    for (const limite of limites) {
+      if (!(await incrementerLimiteConnexion(connexion, limite.cle, instant, limite.maximum))) {
+        autorisee = false;
+      }
+    }
+
+    if (autorisee && enseignantId && jetonHash) {
+      await connexion.execute(
+        `INSERT INTO lien_connexion (enseignant_id, jeton_hash, cree_le, expire_le)
+         VALUES (?, ?, ?, ?)`,
+        [enseignantId, jetonHash, instant, expireLe],
+      );
+    }
+    await connexion.commit();
+    return autorisee;
+  } catch (erreur) {
+    await connexion.rollback();
+    throw erreur;
+  } finally {
+    connexion.release();
+  }
+}
+
+/** Consomme un lien à usage unique et crée l'appareil reconnu dans la même transaction. */
+export async function consommerLienConnexion(
+  jetonHash: string,
+  appareilHash: string,
+  instant: Date,
+  expirationAppareil: Date,
+): Promise<string | null> {
+  const connexion = await base().getConnection();
+  try {
+    await connexion.beginTransaction();
+    const [lignes] = await connexion.execute<LigneJetonConnexion[]>(
+      `SELECT enseignant_id
+       FROM lien_connexion
+       WHERE jeton_hash = ? AND expire_le > ? AND utilise_le IS NULL
+       FOR UPDATE`,
+      [jetonHash, instant],
+    );
+    const enseignantId = lignes[0]?.enseignant_id;
+    if (!enseignantId) {
+      await connexion.rollback();
+      return null;
+    }
+
+    await connexion.execute(
+      "UPDATE lien_connexion SET utilise_le = ? WHERE jeton_hash = ?",
+      [instant, jetonHash],
+    );
+    await connexion.execute(
+      `INSERT INTO appareil (enseignant_id, jeton_hash, cree_le, expire_le)
+       VALUES (?, ?, ?, ?)`,
+      [enseignantId, appareilHash, instant, expirationAppareil],
+    );
+    await connexion.commit();
+    return enseignantId;
+  } catch (erreur) {
+    await connexion.rollback();
+    throw erreur;
+  } finally {
+    connexion.release();
+  }
+}
+
+export async function enseignantIdParAppareil(appareilHash: string, instant: Date): Promise<string | null> {
+  const [lignes] = await base().execute<LigneJetonConnexion[]>(
+    `SELECT enseignant_id
+     FROM appareil
+     WHERE jeton_hash = ? AND expire_le > ? AND revoque_le IS NULL`,
+    [appareilHash, instant],
+  );
+  return lignes[0]?.enseignant_id ?? null;
+}
+
+export async function revoquerAppareil(appareilHash: string, instant: Date): Promise<void> {
+  await base().execute(
+    "UPDATE appareil SET revoque_le = ? WHERE jeton_hash = ? AND revoque_le IS NULL",
+    [instant, appareilHash],
+  );
 }
 
 /* ---------- Règles ---------- */

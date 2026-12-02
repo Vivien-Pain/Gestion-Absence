@@ -6,7 +6,7 @@ import { AppHeader } from "@/components/layout/app-header";
 import { PageLoading } from "@/components/layout/page-loading";
 import { jourParis } from "@/lib/format";
 import { donneesRecap } from "@/server/ecrans";
-import { enseignantConnecte } from "@/server/enseignants";
+import { enseignantConnecte } from "@/server/connexion";
 import { maintenant } from "@/server/heure";
 import { getSeance } from "@/server/planning";
 
