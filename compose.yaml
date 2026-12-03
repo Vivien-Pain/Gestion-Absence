@@ -17,6 +17,24 @@ services:
       - mysql-data:/var/lib/mysql
       - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
 
+  # Interface web de la base : http://localhost:8080
+  # Connecté automatiquement avec l'utilisateur de l'application (base « presences » uniquement).
+  # La structure des tables vient de schema.sql : ne pas la modifier ici,
+  # toute évolution passe par une migration dans migrations/ (règle 03).
+  # Écoute seulement sur la machine locale : la base contient des données personnelles (règle 05).
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    restart: unless-stopped
+    depends_on:
+      - mysql
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: presences
+      PMA_PASSWORD: presences
+    ports:
+      - "127.0.0.1:8080:80"
+
   mailpit:
     image: axllent/mailpit:latest
     restart: unless-stopped

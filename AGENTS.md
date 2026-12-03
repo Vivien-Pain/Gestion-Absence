@@ -37,14 +37,14 @@ Documentation détaillée : `README.md` (fonctionnel, base de données cible, ch
 - **Next.js 16.4** (App Router, `cacheComponents: true`, `partialPrefetching: true`, Turbopack), **React 19.3**, **TypeScript strict**.
 - **Tailwind CSS v4** via `@tailwindcss/turbopack` ; palette par défaut désactivée, uniquement les tokens de `app/globals.css`.
 - **Lucide** (`lucide-react`) : seule bibliothèque d'icônes, importée directement dans les composants (`import { Check } from "lucide-react"`). Plus de SVG écrit à la main.
-- **MySQL 8** pour la base de données, via le pilote `mysql2` (API `mysql2/promise`, pool de connexions). Schéma dans `schema.sql` (appels, absences et empreintes d'authentification). Tout l'accès à la base est dans `server/absences.ts`. Base locale et Mailpit : `docker compose up -d` (`compose.yaml`, charge `schema.sql` au premier démarrage).
+- **MySQL 8** pour la base de données, via le pilote `mysql2` (API `mysql2/promise`, pool de connexions). Schéma dans `schema.sql` (appels, absences et empreintes d'authentification). Tout l'accès à la base est dans `server/absences.ts`. Base locale, phpMyAdmin et Mailpit : `docker compose up -d` (`compose.yaml`, charge `schema.sql` au premier démarrage). phpMyAdmin (http://localhost:8080, local uniquement) sert à consulter les données : jamais de modification de structure depuis phpMyAdmin, uniquement par migration dans `migrations/`.
 - Police Inter (`@fontsource-variable/inter`), `read-excel-file` (fiches d'appel), `sharp` (miniatures photos), `server-only`.
 
 ## 3. Commandes
 
 ```bash
 npm install
-docker compose up -d # MySQL local et Mailpit (http://localhost:8025)
+docker compose up -d # MySQL local, phpMyAdmin (http://localhost:8080) et Mailpit (http://localhost:8025)
 npm run dev          # http://localhost:3000
 npm run lint
 npm run build
@@ -91,7 +91,7 @@ server/                 un fichier = un module ; chacun commence par import "ser
 types.ts                tous les types du domaine
 lib/                    fonctions pures : cn.ts, format.ts (fuseau Europe/Paris, libellés, slug)
 data/                   données réelles (fiches d'appel .xlsx, ListeEnseignants.csv, trombinoscopes/MMI1..3) — dépôt privé
-compose.yaml            MySQL 8 local pour le développement
+compose.yaml            MySQL 8, phpMyAdmin et Mailpit locaux pour le développement
 schema.sql              schéma de la base (appel, absence, absence_historique)
 ```
 

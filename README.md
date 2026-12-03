@@ -125,6 +125,7 @@ erDiagram
         string enseignant_id "mora-frederic"
         string matiere "copie : R5.DWeb-DI.05"
         string groupes "copie : BUT3-G3"
+        string salle "copie : salle du cours"
         datetime debut "UTC"
         int nb_etudiants "taille de la liste"
         datetime valide_le
@@ -136,6 +137,9 @@ erDiagram
         string etudiant_id "but3-g3-dupont-jean"
         string etudiant_nom "copie"
         string groupe "copie"
+        datetime date_cours "copie de appel.debut"
+        string matiere "copie de appel.matiere"
+        string salle "copie de appel.salle"
         enum type "absent ou retard"
         bool justifiee "scolarité"
     }
@@ -164,9 +168,9 @@ L'authentification ajoute `lien_connexion` (hash du jeton à usage unique), `app
 TD R5.DWeb-DI.05, BUT3-G3, 14 étudiants : Jean Dupont absent, Léa Martin en retard.
 
 ```
-appel     : id=1  seance_uid=_64rm…  enseignant_id=mora-frederic  matiere=R5.DWeb-DI.05  groupes=BUT3-G3  nb_etudiants=14
-absence   : appel_id=1  etudiant_id=but3-g3-dupont-jean  type=absent
-absence   : appel_id=1  etudiant_id=but3-g3-martin-lea   type=retard
+appel     : id=1  seance_uid=_64rm…  enseignant_id=mora-frederic  matiere=R5.DWeb-DI.05  groupes=BUT3-G3  salle=SALLE 105  nb_etudiants=14
+absence   : appel_id=1  etudiant_id=but3-g3-dupont-jean  date_cours=2026-11-17 09:00  matiere=R5.DWeb-DI.05  salle=SALLE 105  type=absent
+absence   : appel_id=1  etudiant_id=but3-g3-martin-lea   date_cours=2026-11-17 09:00  matiere=R5.DWeb-DI.05  salle=SALLE 105  type=retard
 ```
 
 → 12 présents, **aucune ligne** pour eux. Si Léa est finalement remise présente, sa ligne d'`absence` est **supprimée** et l'historique garde `retard → present`.
@@ -221,7 +225,7 @@ Next.js 16 (App Router), **sans dossier `src/`**. Le rôle de chaque fichier et 
 ├── types.ts         # types du domaine
 ├── lib/             # utilitaires purs (cn, formatage des dates et libellés)
 ├── data/            # fiches d'appel, ListeEnseignants.csv, trombinoscopes/ (dépôt privé)
-├── compose.yaml     # MySQL local (docker compose up -d)
+├── compose.yaml     # MySQL, phpMyAdmin et Mailpit locaux (docker compose up -d)
 └── schema.sql       # base MySQL
 ```
 
@@ -231,17 +235,32 @@ Stack : **Next.js 16 + React 19 + TypeScript + Tailwind CSS v4 + Lucide (icônes
 
 ```bash
 npm install
-docker compose up -d   # MySQL 8 et Mailpit
+docker compose up -d   # MySQL 8, phpMyAdmin et Mailpit
 npm run dev            # http://localhost:3000
 ```
 
 Mailpit reçoit les e-mails sans les transmettre sur Internet : la boîte de réception locale est sur http://localhost:8025 et le SMTP écoute sur `127.0.0.1:1025`.
 
-Si la base MySQL existait déjà avant l'ajout de l'authentification, appliquez la migration :
+phpMyAdmin permet de consulter la base sur http://localhost:8080 : il est connecté automatiquement avec l'utilisateur de l'application, sur la base `presences` uniquement. Il sert à **regarder et vérifier les données**. La structure des tables vient de `schema.sql` : on ne la modifie jamais depuis phpMyAdmin, toute évolution passe par une migration dans `migrations/`. phpMyAdmin n'écoute que sur la machine locale, car la base contient des données personnelles d'étudiants.
+
+`schema.sql` n'est exécuté qu'au **premier** démarrage de MySQL (volume vide). Si votre base existait déjà, appliquez une fois chaque migration qu'elle n'a pas encore reçue, dans l'ordre :
+
+| Migration | Contenu |
+|---|---|
+| `001-authentification.sql` | tables `lien_connexion`, `appareil`, `limite_connexion` |
+| `002-cours-dans-absence.sql` | salle dans `appel` ; date, matière et salle du cours dans `absence` |
+
+```bash
+# macOS / Linux
+docker compose exec -T mysql mysql -u root -ppresences-root presences < migrations/002-cours-dans-absence.sql
+```
 
 ```powershell
-Get-Content .\migrations\001-authentification.sql -Raw | docker compose exec -T mysql mysql -u root -ppresences-root presences
+# Windows
+Get-Content .\migrations\002-cours-dans-absence.sql -Raw | docker compose exec -T mysql mysql -u root -ppresences-root presences
 ```
+
+Une migration déjà appliquée échoue si on la relance (« already exists » ou « Duplicate column ») : ce n'est pas grave, rien n'est modifié.
 
 Variables (`.env.local`, jamais commité) :
 

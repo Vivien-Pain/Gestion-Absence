@@ -29,7 +29,8 @@ CREATE TABLE appel (
   matiere          VARCHAR(100) NOT NULL,          -- « R5.DWeb-DI.05 »
   type_seance      ENUM('cm', 'td', 'tp') NOT NULL,
   groupes          VARCHAR(100) NOT NULL,          -- « BUT3-G1,BUT3-G2 »
-  debut            DATETIME NOT NULL,              -- UTC
+  salle            VARCHAR(100) NOT NULL DEFAULT '', -- « SALLE 105 » (vide si le planning n'en indique pas)
+  debut           DATETIME NOT NULL,              -- UTC
   fin              DATETIME NOT NULL,              -- UTC
   nb_etudiants     SMALLINT UNSIGNED NOT NULL,     -- taille de la liste d'appel (présents = nb_etudiants − absences)
   -- suivi
@@ -47,12 +48,17 @@ CREATE TABLE absence (
   etudiant_nom     VARCHAR(100) NOT NULL,
   etudiant_prenom  VARCHAR(100) NOT NULL,
   groupe           VARCHAR(20)  NOT NULL,          -- « BUT3-G3 »
+  -- copie du cours (identique à son appel) : une absence se lit sans jointure
+  date_cours       DATETIME NOT NULL,              -- début du cours, UTC
+  matiere          VARCHAR(100) NOT NULL,          -- « R5.DWeb-DI.05 »
+  salle            VARCHAR(100) NOT NULL DEFAULT '',
   -- le statut : jamais « present »
   type             ENUM('absent', 'retard') NOT NULL,
   justifiee        BOOLEAN NOT NULL DEFAULT FALSE, -- géré par la scolarité uniquement
   CONSTRAINT fk_absence_appel FOREIGN KEY (appel_id) REFERENCES appel (id) ON DELETE CASCADE,
   CONSTRAINT uq_absence UNIQUE (appel_id, etudiant_id), -- un étudiant au plus une fois par appel
-  INDEX idx_absence_etudiant (etudiant_id)
+  INDEX idx_absence_etudiant (etudiant_id),
+  INDEX idx_absence_date (date_cours)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE absence_historique (
