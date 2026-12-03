@@ -9,7 +9,8 @@ export const metadata: Metadata = {
   description: "Saisie des absences en moins de 30 secondes, sur mobile et ordinateur.",
 };
 
-export const viewport: Viewport = {
+export const viewport: Viewport = { 
+  
   themeColor: "#7a2e3a",
 };
 
