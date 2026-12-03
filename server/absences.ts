@@ -300,14 +300,15 @@ async function ecrireAppel(
   if (id === undefined) {
     // Premier enregistrement : copie figée de la séance (export juste même si le planning change).
     const [resultat] = await connexion.execute<ResultSetHeader>(
-      `INSERT INTO appel (seance_uid, enseignant_id, matiere, type_seance, groupes, debut, fin, nb_etudiants, valide_le, modifie_le)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO appel (seance_uid, enseignant_id, matiere, type_seance, groupes, salle, debut, fin, nb_etudiants, valide_le, modifie_le)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         seance.id,
         enseignant.id,
         seance.matiere,
         seance.type,
         seance.groupeIds.join(","),
+        seance.salle,
         new Date(seance.debut),
         new Date(seance.fin),
         inscrits.size,
@@ -328,11 +329,12 @@ async function ecrireAppel(
     } else {
       const etudiant = inscrits.get(c.etudiantId);
       if (!etudiant) continue;
+      // Date, matière et salle recopiées depuis la ligne de l'appel : les deux tables restent identiques.
       await connexion.execute(
-        `INSERT INTO absence (appel_id, etudiant_id, etudiant_nom, etudiant_prenom, groupe, type)
-         VALUES (?, ?, ?, ?, ?, ?)
+        `INSERT INTO absence (appel_id, etudiant_id, etudiant_nom, etudiant_prenom, groupe, date_cours, matiere, salle, type)
+         SELECT ap.id, ?, ?, ?, ?, ap.debut, ap.matiere, ap.salle, ? FROM appel ap WHERE ap.id = ?
          ON DUPLICATE KEY UPDATE type = ?`,
-        [id, etudiant.id, etudiant.nom, etudiant.prenom, etudiant.groupeId, c.apres, c.apres],
+        [etudiant.id, etudiant.nom, etudiant.prenom, etudiant.groupeId, c.apres, id, c.apres],
       );
     }
     await connexion.execute(

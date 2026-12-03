@@ -101,7 +101,7 @@ Le dépôt est rangé en trois couches. Chaque couche n'utilise que celle du des
 │   ├── ListeEnseignants.csv               NOM, Prénom, Email des profs
 │   └── trombinoscopes/MMI1, MMI2, MMI3/   Une photo « NOM Prénom.jpg » par étudiant
 │
-├── compose.yaml                           MySQL 8 et Mailpit locaux (docker compose up -d)
+├── compose.yaml                           MySQL 8, phpMyAdmin (:8080) et Mailpit (:8025) locaux
 ├── schema.sql                             Base MySQL : appel, absence, absence_historique
 │
 ├── .agents/                               Consignes pour les agents IA
