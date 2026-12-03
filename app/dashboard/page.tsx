@@ -14,7 +14,8 @@ export const metadata: Metadata = { title: "Appel en cours" };
 
 /** Accueil du tableau de bord : l'appel du cours en cours, sinon le prochain cours. */
 async function Accueil() {
-  const [enseignant, instant] = await Promise.all([enseignantConnecte(), maintenant()]);
+  const instant = await maintenant();
+  const enseignant = await enseignantConnecte();
   const seance = await seanceEnCours(enseignant, instant);
 
   return (

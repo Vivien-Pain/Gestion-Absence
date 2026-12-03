@@ -14,9 +14,9 @@ export const metadata: Metadata = { title: "Appel enregistré" };
 
 async function Confirmation({ params }: Pick<PageProps<"/dashboard/appel/[seanceId]/confirmation">, "params">) {
   const { seanceId } = await params;
-  const [enseignant, instant, seance] = await Promise.all([
+  const instant = await maintenant();
+  const [enseignant, seance] = await Promise.all([
     enseignantConnecte(),
-    maintenant(),
     getSeance(decodeURIComponent(seanceId)),
   ]);
   if (!seance) notFound();

@@ -22,7 +22,8 @@ function premier(valeur: string | string[] | undefined): string | undefined {
 async function MesCours({ searchParams }: Pick<PageProps<"/dashboard/cours">, "searchParams">) {
   const params = await searchParams;
   const recherche = premier(params.q) ?? "";
-  const [enseignant, instant] = await Promise.all([enseignantConnecte(), maintenant()]);
+  const instant = await maintenant();
+  const enseignant = await enseignantConnecte();
   const aujourdhui = jourParis(instant);
   const d = await donneesMesCours(enseignant, instant, premier(params.jour), recherche);
 
