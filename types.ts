@@ -99,3 +99,65 @@ export interface ChangementHistorique {
   motif: string | null;
   le: string;
 }
+
+/* ---------- Connexion (module server/connexion.ts) ---------- */
+
+/** Espace auquel donne accès un lien ou un appareil reconnu. */
+export type EspaceConnexion = "enseignant" | "admin";
+
+/* ---------- Administration (module server/administration.ts) ---------- */
+
+/** État de justification d'une absence (un retard n'en a pas). */
+export type EtatJustification = "en_attente" | "justifiee" | "non_justifiee";
+
+/** Action horodatée de l'administration sur une absence. */
+export interface ActionAdmin {
+  action: "ajout" | "changement_etat";
+  adminEmail: string;
+  etatAvant: EtatJustification | null;
+  etatApres: EtatJustification | null;
+  texte: string;
+  le: string;
+}
+
+/** Une absence ou un retard tel que la liste d'administration l'affiche. */
+export interface AbsenceAdmin {
+  id: number;
+  etudiantId: string;
+  etudiantNom: string;
+  etudiantPrenom: string;
+  groupe: string;
+  /** Début du cours, ISO UTC */
+  dateCours: string;
+  matiere: string;
+  salle: string;
+  type: StatutMarque;
+  /** État réel à l'instant T (« en attente » dépassée = non justifiée), null pour un retard */
+  etat: EtatJustification | null;
+  limiteJustification: string | null;
+  /** « S5 », déduit du code de la ressource (R5.xx) ou de la promo et de la date */
+  semestre: string;
+  /** « 2026-2027 » */
+  anneeUniversitaire: string;
+  rappelsEnvoyes: number;
+  actions: ActionAdmin[];
+}
+
+/** Filtres de la liste d'administration (tous facultatifs). */
+export interface FiltresAbsences {
+  anneeUniversitaire?: string;
+  semestre?: string;
+  nom?: string;
+  ressource?: string;
+  etat?: EtatJustification;
+  type?: StatutMarque;
+}
+
+/** Un compte administrateur. */
+export interface Administrateur {
+  email: string;
+  /** Déclaré dans ADMIN_EMAILS (.env.local) : ne peut pas être retiré depuis l'interface. */
+  configure: boolean;
+  creeLe: string | null;
+  creePar: string | null;
+}

@@ -23,6 +23,10 @@ export const JOURS_RAPPEL_NON_SAISIS = 14;
 export const MINUTE_MS = 60_000;
 export const JOUR_MS = 24 * 60 * MINUTE_MS;
 
+/** Délai laissé à un étudiant pour justifier une absence (cahier des charges : 48 h). */
+export const DELAI_JUSTIFICATION_H = 48;
+export const DELAI_JUSTIFICATION_MS = DELAI_JUSTIFICATION_H * 60 * MINUTE_MS;
+
 /**
  * Heure courante. À appeler uniquement dans un composant enveloppé de <Suspense>
  * (lire l'heure rend la page dynamique).

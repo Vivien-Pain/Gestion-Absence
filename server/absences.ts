@@ -1,8 +1,8 @@
 import "server-only";
-import mysql, { type Pool, type PoolConnection, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
-import { estAVenir, estEnCours, estVerrouille, JOUR_MS, JOURS_RAPPEL_NON_SAISIS } from "@/server/heure";
+import { base, type Pool, type PoolConnection, type ResultSetHeader, type RowDataPacket } from "@/server/base";
+import { DELAI_JUSTIFICATION_MS, estAVenir, estEnCours, estVerrouille, JOUR_MS, JOURS_RAPPEL_NON_SAISIS } from "@/server/heure";
 import { listeAppel, seancesDuProf } from "@/server/planning";
-import type { Appel, ChangementHistorique, Enseignant, EtatSeance, Etudiant, Marques, Seance, Statut, StatutMarque } from "@/types";
+import type { Appel, ChangementHistorique, Enseignant, EspaceConnexion, EtatSeance, Etudiant, Marques, Seance, Statut, StatutMarque } from "@/types";
 
 /*
  * MODULE ABSENCES — « enregistrer l'appel »
@@ -10,34 +10,12 @@ import type { Appel, ChangementHistorique, Enseignant, EtatSeance, Etudiant, Mar
  * On ne stocke QUE les absents et les retards. Un étudiant sans ligne est présent.
  * L'« appel » (une ligne par séance) sert seulement à distinguer « tout le monde était là »
  * de « l'appel n'a pas été fait ».
+ * Une absence démarre « en attente » de justification (48 h) ; un retard n'a pas d'état.
  *
- * Stockage : base MySQL décrite dans schema.sql (appels, absences et données d'authentification).
- * C'est le SEUL fichier qui accède à la base (règle 01) : les lignes SQL sont converties ici
- * en données du domaine, le reste de l'application ne voit jamais de ligne SQL brute.
+ * Stockage : base MySQL décrite dans schema.sql, via le pool de server/base.ts.
+ * Les lignes SQL sont converties ici en données du domaine.
  * Toutes les requêtes sont paramétrées (« ? »), toutes les dates sont en UTC.
  */
-
-/* ---------- Connexion ---------- */
-
-// Un seul pool par processus. Il est gardé sur globalThis pour survivre au rechargement à chaud
-// en développement (sinon chaque modification de fichier ouvrirait de nouvelles connexions).
-const globalPourPool = globalThis as typeof globalThis & { poolPresences?: Pool };
-
-function base(): Pool {
-  if (!globalPourPool.poolPresences) {
-    const uri = process.env.DATABASE_URL;
-    if (!uri) {
-      throw new Error("DATABASE_URL manquante : ajoutez la connexion MySQL dans .env.local (voir README, section Installation).");
-    }
-    globalPourPool.poolPresences = mysql.createPool({
-      uri,
-      timezone: "Z", // DATETIME lus et écrits en UTC
-      charset: "utf8mb4",
-      connectionLimit: 10,
-    });
-  }
-  return globalPourPool.poolPresences;
-}
 
 /* ---------- Lecture ---------- */
 
@@ -111,7 +89,7 @@ interface LigneLimiteConnexion extends RowDataPacket {
 }
 
 interface LigneJetonConnexion extends RowDataPacket {
-  enseignant_id: string;
+  compte_id: string;
 }
 
 async function incrementerLimiteConnexion(
@@ -138,7 +116,8 @@ async function incrementerLimiteConnexion(
 
 /** Enregistre une demande de lien après limitation par adresse e-mail et adresse IP. */
 export async function enregistrerDemandeLienConnexion(
-  enseignantId: string | null,
+  espace: EspaceConnexion,
+  compteId: string | null,
   jetonHash: string | null,
   empreinteEmail: string,
   empreinteIp: string,
@@ -166,11 +145,11 @@ export async function enregistrerDemandeLienConnexion(
       }
     }
 
-    if (autorisee && enseignantId && jetonHash) {
+    if (autorisee && compteId && jetonHash) {
       await connexion.execute(
-        `INSERT INTO lien_connexion (enseignant_id, jeton_hash, cree_le, expire_le)
-         VALUES (?, ?, ?, ?)`,
-        [enseignantId, jetonHash, instant, expireLe],
+        `INSERT INTO lien_connexion (espace, compte_id, jeton_hash, cree_le, expire_le)
+         VALUES (?, ?, ?, ?, ?)`,
+        [espace, compteId, jetonHash, instant, expireLe],
       );
     }
     await connexion.commit();
@@ -185,6 +164,7 @@ export async function enregistrerDemandeLienConnexion(
 
 /** Consomme un lien à usage unique et crée l'appareil reconnu dans la même transaction. */
 export async function consommerLienConnexion(
+  espace: EspaceConnexion,
   jetonHash: string,
   appareilHash: string,
   instant: Date,
@@ -194,14 +174,14 @@ export async function consommerLienConnexion(
   try {
     await connexion.beginTransaction();
     const [lignes] = await connexion.execute<LigneJetonConnexion[]>(
-      `SELECT enseignant_id
+      `SELECT compte_id
        FROM lien_connexion
-       WHERE jeton_hash = ? AND expire_le > ? AND utilise_le IS NULL
+       WHERE espace = ? AND jeton_hash = ? AND expire_le > ? AND utilise_le IS NULL
        FOR UPDATE`,
-      [jetonHash, instant],
+      [espace, jetonHash, instant],
     );
-    const enseignantId = lignes[0]?.enseignant_id;
-    if (!enseignantId) {
+    const compteId = lignes[0]?.compte_id;
+    if (!compteId) {
       await connexion.rollback();
       return null;
     }
@@ -211,12 +191,12 @@ export async function consommerLienConnexion(
       [instant, jetonHash],
     );
     await connexion.execute(
-      `INSERT INTO appareil (enseignant_id, jeton_hash, cree_le, expire_le)
-       VALUES (?, ?, ?, ?)`,
-      [enseignantId, appareilHash, instant, expirationAppareil],
+      `INSERT INTO appareil (espace, compte_id, jeton_hash, cree_le, expire_le)
+       VALUES (?, ?, ?, ?, ?)`,
+      [espace, compteId, appareilHash, instant, expirationAppareil],
     );
     await connexion.commit();
-    return enseignantId;
+    return compteId;
   } catch (erreur) {
     await connexion.rollback();
     throw erreur;
@@ -225,14 +205,15 @@ export async function consommerLienConnexion(
   }
 }
 
-export async function enseignantIdParAppareil(appareilHash: string, instant: Date): Promise<string | null> {
+/** Compte (identifiant enseignant ou e-mail admin) reconnu par ce cookie d'appareil, s'il est encore valide. */
+export async function compteParAppareil(espace: EspaceConnexion, appareilHash: string, instant: Date): Promise<string | null> {
   const [lignes] = await base().execute<LigneJetonConnexion[]>(
-    `SELECT enseignant_id
+    `SELECT compte_id
      FROM appareil
-     WHERE jeton_hash = ? AND expire_le > ? AND revoque_le IS NULL`,
-    [appareilHash, instant],
+     WHERE espace = ? AND jeton_hash = ? AND expire_le > ? AND revoque_le IS NULL`,
+    [espace, appareilHash, instant],
   );
-  return lignes[0]?.enseignant_id ?? null;
+  return lignes[0]?.compte_id ?? null;
 }
 
 export async function revoquerAppareil(appareilHash: string, instant: Date): Promise<void> {
@@ -286,6 +267,71 @@ export async function seancesNonSaisies(enseignant: Enseignant, instant: Date): 
 
 export type ResultatAppel = { ok: true } | { ok: false; erreur: string; statut: 400 | 403 | 404 | 409 };
 
+/** Crée la ligne d'un appel : copie figée de la séance (export juste même si le planning change). */
+export async function creerAppel(
+  connexion: PoolConnection,
+  seance: Seance,
+  enseignantId: string,
+  nbEtudiants: number,
+  instant: Date,
+  dejaModifie: boolean,
+): Promise<number> {
+  const [resultat] = await connexion.execute<ResultSetHeader>(
+    `INSERT INTO appel (seance_uid, enseignant_id, matiere, type_seance, groupes, salle, debut, fin, nb_etudiants, valide_le, modifie_le)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      seance.id,
+      enseignantId,
+      seance.matiere,
+      seance.type,
+      seance.groupeIds.join(","),
+      seance.salle,
+      new Date(seance.debut),
+      new Date(seance.fin),
+      nbEtudiants,
+      instant,
+      dejaModifie ? instant : null,
+    ],
+  );
+  return resultat.insertId;
+}
+
+/**
+ * Crée ou met à jour la ligne d'absence d'un étudiant (absent ou retard).
+ * Date, matière et salle sont recopiées depuis la ligne de l'appel : les deux tables restent identiques.
+ * Une absence démarre « en attente » avec 48 h pour être justifiée ; un retard n'a pas d'état.
+ * Passer de retard à absent relance le délai ; d'absent à retard l'efface.
+ * (Dans ON DUPLICATE KEY UPDATE, « type » vaut encore l'ancien statut tant qu'il n'est pas réaffecté en dernier.)
+ */
+export async function ecrireAbsence(
+  connexion: PoolConnection,
+  appelId: number,
+  etudiant: Etudiant,
+  statut: StatutMarque,
+  instant: Date,
+): Promise<number> {
+  const absent = statut === "absent";
+  const limite = absent ? new Date(instant.getTime() + DELAI_JUSTIFICATION_MS) : null;
+  const [resultat] = await connexion.execute<ResultSetHeader>(
+    `INSERT INTO absence (appel_id, etudiant_id, etudiant_nom, etudiant_prenom, groupe, date_cours, matiere, salle, type, etat, limite_justification, cree_le)
+     SELECT ap.id, ?, ?, ?, ?, ap.debut, ap.matiere, ap.salle, ?, ?, ?, ? FROM appel ap WHERE ap.id = ?
+     ON DUPLICATE KEY UPDATE
+       etat = IF(? = 'absent', IF(type = 'absent', etat, 'en_attente'), NULL),
+       limite_justification = IF(? = 'absent', IF(type = 'absent', limite_justification, ?), NULL),
+       rappels_envoyes = IF(? = 'absent' AND type = 'absent', rappels_envoyes, 0),
+       dernier_rappel_le = IF(? = 'absent' AND type = 'absent', dernier_rappel_le, NULL),
+       fin_delai_notifiee_le = IF(? = 'absent' AND type = 'absent', fin_delai_notifiee_le, NULL),
+       id = LAST_INSERT_ID(id),
+       type = ?`,
+    [
+      etudiant.id, etudiant.nom, etudiant.prenom, etudiant.groupeId, statut,
+      absent ? "en_attente" : null, limite, instant, appelId,
+      statut, statut, limite, statut, statut, statut, statut,
+    ],
+  );
+  return resultat.insertId;
+}
+
 /** Écrit l'appel, ses absences et l'historique. Appelée dans la transaction de validerAppel. */
 async function ecrireAppel(
   connexion: PoolConnection,
@@ -298,26 +344,8 @@ async function ecrireAppel(
 ): Promise<void> {
   let id = appelId;
   if (id === undefined) {
-    // Premier enregistrement : copie figée de la séance (export juste même si le planning change).
-    const [resultat] = await connexion.execute<ResultSetHeader>(
-      `INSERT INTO appel (seance_uid, enseignant_id, matiere, type_seance, groupes, salle, debut, fin, nb_etudiants, valide_le, modifie_le)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        seance.id,
-        enseignant.id,
-        seance.matiere,
-        seance.type,
-        seance.groupeIds.join(","),
-        seance.salle,
-        new Date(seance.debut),
-        new Date(seance.fin),
-        inscrits.size,
-        instant,
-        // Appel validé automatiquement puis corrigé : c'est une modification (motif dans l'historique).
-        estVerrouille(seance, instant) ? instant : null,
-      ],
-    );
-    id = resultat.insertId;
+    // Appel validé automatiquement puis corrigé : c'est une modification (motif dans l'historique).
+    id = await creerAppel(connexion, seance, enseignant.id, inscrits.size, instant, estVerrouille(seance, instant));
   } else {
     await connexion.execute("UPDATE appel SET modifie_le = ?, nb_etudiants = ? WHERE id = ?", [instant, inscrits.size, id]);
   }
@@ -329,13 +357,7 @@ async function ecrireAppel(
     } else {
       const etudiant = inscrits.get(c.etudiantId);
       if (!etudiant) continue;
-      // Date, matière et salle recopiées depuis la ligne de l'appel : les deux tables restent identiques.
-      await connexion.execute(
-        `INSERT INTO absence (appel_id, etudiant_id, etudiant_nom, etudiant_prenom, groupe, date_cours, matiere, salle, type)
-         SELECT ap.id, ?, ?, ?, ?, ap.debut, ap.matiere, ap.salle, ? FROM appel ap WHERE ap.id = ?
-         ON DUPLICATE KEY UPDATE type = ?`,
-        [etudiant.id, etudiant.nom, etudiant.prenom, etudiant.groupeId, c.apres, id, c.apres],
-      );
+      await ecrireAbsence(connexion, id, etudiant, c.apres, instant);
     }
     await connexion.execute(
       "INSERT INTO absence_historique (appel_id, etudiant_id, avant, apres, enseignant_id, motif, le) VALUES (?, ?, ?, ?, ?, ?, ?)",

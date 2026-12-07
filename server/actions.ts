@@ -13,7 +13,7 @@ import {
 } from "@/server/connexion";
 import { maintenant } from "@/server/heure";
 import { getSeance } from "@/server/planning";
-import type { Marques } from "@/types";
+import type { EspaceConnexion, Marques } from "@/types";
 
 /*
  * SERVER ACTIONS — seul moyen pour l'interface de modifier des données (pas d'API).
@@ -25,10 +25,33 @@ export type EtatDemandeConnexion =
   | { type: "envoye"; message: string }
   | { type: "erreur"; message: string };
 
-const CONFIRMATION_CONNEXION =
-  "Si cette adresse est associée à un enseignant, un lien sera envoyé. En local, consultez la boîte Mailpit. Le lien expire après 15 minutes.";
+/** Pages de chaque espace (enseignant ou administration) après une action de connexion. */
+const PAGES_ESPACE: Record<EspaceConnexion, { connexion: string; accueil: string; confirmation: string }> = {
+  enseignant: {
+    connexion: "/connexion",
+    accueil: "/dashboard",
+    confirmation:
+      "Si cette adresse est associée à un enseignant, un lien sera envoyé. En local, consultez la boîte Mailpit. Le lien expire après 15 minutes.",
+  },
+  admin: {
+    connexion: "/admin/connexion",
+    accueil: "/admin",
+    confirmation:
+      "Si cette adresse est celle d'un administrateur, un lien sera envoyé. En local, consultez la boîte Mailpit. Le lien expire après 15 minutes.",
+  },
+};
 
+/** Limites de server/absences.ts : 5 demandes par adresse e-mail et 20 par adresse IP, sur une heure glissante. */
+const TROP_DE_DEMANDES =
+  "Trop de demandes de lien en peu de temps. Patientez une heure avant de réessayer, ou utilisez le dernier lien reçu s'il a moins de 15 minutes.";
+
+function analyserEspace(valeur: unknown): EspaceConnexion {
+  return valeur === "admin" ? "admin" : "enseignant";
+}
+
+/** Formulaire de connexion. `espace` est lié côté formulaire (bind) : il est revérifié ici. */
 export async function demanderLienConnexionAction(
+  espace: unknown,
   _etat: EtatDemandeConnexion,
   donnees: FormData,
 ): Promise<EtatDemandeConnexion> {
@@ -46,24 +69,30 @@ export async function demanderLienConnexionAction(
     entetes.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     entetes.get("x-real-ip")?.trim() ||
     "local";
-  await demanderLienConnexion(email, adresseIp);
-  return { type: "envoye", message: CONFIRMATION_CONNEXION };
+  const espaceVerifie = analyserEspace(espace);
+  if ((await demanderLienConnexion(espaceVerifie, email, adresseIp)) === "limite") {
+    return { type: "erreur", message: TROP_DE_DEMANDES };
+  }
+  return { type: "envoye", message: PAGES_ESPACE[espaceVerifie].confirmation };
 }
 
-export async function validerLienConnexionAction(jeton: unknown): Promise<void> {
-  const appareil = await ouvrirSessionAvecLien(jeton);
+export async function validerLienConnexionAction(espace: unknown, jeton: unknown): Promise<void> {
+  const espaceVerifie = analyserEspace(espace);
+  const pages = PAGES_ESPACE[espaceVerifie];
+  const appareil = await ouvrirSessionAvecLien(espaceVerifie, jeton);
   if (!appareil) {
-    redirect("/connexion/validation?etat=invalide");
+    redirect(`${pages.connexion}/validation?etat=invalide`);
   }
 
-  await definirCookieAppareil(appareil);
-  revalidatePath("/dashboard", "layout");
-  redirect("/dashboard");
+  await definirCookieAppareil(espaceVerifie, appareil);
+  revalidatePath(pages.accueil, "layout");
+  redirect(pages.accueil);
 }
 
-export async function deconnexionAction(): Promise<void> {
-  await fermerSession();
-  redirect("/connexion");
+export async function deconnexionAction(espace: unknown): Promise<void> {
+  const espaceVerifie = analyserEspace(espace);
+  await fermerSession(espaceVerifie);
+  redirect(PAGES_ESPACE[espaceVerifie].connexion);
 }
 
 /** Les marques reçues : { [etudiantId]: "absent" | "retard" }, rien d'autre. */
