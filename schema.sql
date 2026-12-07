@@ -11,7 +11,12 @@
 --   appel              1 ligne par séance dont l'appel a été fait (même si tous présents)
 --   absence            1 ligne par étudiant absent ou en retard dans un appel
 --   absence_historique 1 ligne par changement de statut (traçabilité, RGPD)
--- Tables d'authentification :
+-- Tables d'administration :
+--   absence_action     ajout et changement d'état par l'admin, avec texte et horodatage
+--   administrateur     comptes admin
+--   enseignant_acces   enseignants bloqués
+--   parametre          réglages (intervalle des rappels)
+-- Tables d'authentification (espace enseignant ou admin) :
 --   lien_connexion     jeton de connexion à usage unique (hash uniquement)
 --   appareil           appareil reconnu (hash du cookie uniquement)
 --   limite_connexion   compteurs de limitation (clés hashées, sans e-mail ni IP en clair)
@@ -54,11 +59,19 @@ CREATE TABLE absence (
   salle            VARCHAR(100) NOT NULL DEFAULT '',
   -- le statut : jamais « present »
   type             ENUM('absent', 'retard') NOT NULL,
-  justifiee        BOOLEAN NOT NULL DEFAULT FALSE, -- géré par la scolarité uniquement
+  -- justification (absences uniquement, NULL pour un retard) : gérée par l'administration
+  etat             ENUM('en_attente', 'justifiee', 'non_justifiee') NULL, -- en_attente à la création
+  limite_justification DATETIME NULL,              -- UTC, création + 48 h ; ensuite non_justifiee
+  cree_le          DATETIME NOT NULL,              -- UTC, enregistrement de l'absence
+  -- rappels par e-mail à l'étudiant pendant le délai
+  rappels_envoyes  SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  dernier_rappel_le DATETIME NULL,
+  fin_delai_notifiee_le DATETIME NULL,             -- mail « plus justifiable » envoyé
   CONSTRAINT fk_absence_appel FOREIGN KEY (appel_id) REFERENCES appel (id) ON DELETE CASCADE,
   CONSTRAINT uq_absence UNIQUE (appel_id, etudiant_id), -- un étudiant au plus une fois par appel
   INDEX idx_absence_etudiant (etudiant_id),
-  INDEX idx_absence_date (date_cours)
+  INDEX idx_absence_date (date_cours),
+  INDEX idx_absence_etat (etat, limite_justification)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE absence_historique (
@@ -76,25 +89,27 @@ CREATE TABLE absence_historique (
 
 CREATE TABLE lien_connexion (
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  enseignant_id    VARCHAR(100) NOT NULL,
+  espace           ENUM('enseignant', 'admin') NOT NULL DEFAULT 'enseignant',
+  compte_id        VARCHAR(254) NOT NULL,          -- identifiant enseignant (« mora-frederic ») ou e-mail admin
   jeton_hash       CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   cree_le          DATETIME NOT NULL,
   expire_le        DATETIME NOT NULL,
   utilise_le       DATETIME NULL,
   CONSTRAINT uq_lien_connexion_jeton UNIQUE (jeton_hash),
-  INDEX idx_lien_connexion_enseignant (enseignant_id, cree_le),
-  INDEX idx_lien_connexion_expiration (expire_le, utilise_le)
+  INDEX idx_lien_connexion_expiration (expire_le, utilise_le),
+  INDEX idx_lien_connexion_compte (espace, compte_id, cree_le)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE appareil (
   id               BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  enseignant_id    VARCHAR(100) NOT NULL,
+  espace           ENUM('enseignant', 'admin') NOT NULL DEFAULT 'enseignant',
+  compte_id        VARCHAR(254) NOT NULL,          -- identifiant enseignant ou e-mail admin
   jeton_hash       CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   cree_le          DATETIME NOT NULL,
   expire_le        DATETIME NOT NULL,
   revoque_le       DATETIME NULL,
   CONSTRAINT uq_appareil_jeton UNIQUE (jeton_hash),
-  INDEX idx_appareil_enseignant (enseignant_id, expire_le, revoque_le)
+  INDEX idx_appareil_compte (espace, compte_id, expire_le, revoque_le)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE limite_connexion (
@@ -102,6 +117,46 @@ CREATE TABLE limite_connexion (
   fenetre_debut    DATETIME NOT NULL,
   demandes         SMALLINT UNSIGNED NOT NULL
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+-- ---------------------------------------------------------------------
+-- Administration
+-- ---------------------------------------------------------------------
+
+CREATE TABLE absence_action (                    -- actions horodatées de l'administration
+  id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  absence_id       INT UNSIGNED NOT NULL,
+  admin_email      VARCHAR(254) NOT NULL,
+  action           ENUM('ajout', 'changement_etat') NOT NULL,
+  etat_avant       ENUM('en_attente', 'justifiee', 'non_justifiee') NULL,
+  etat_apres       ENUM('en_attente', 'justifiee', 'non_justifiee') NULL,
+  texte            VARCHAR(1000) NOT NULL,         -- obligatoire : raison de l'ajout ou justificatif
+  le               DATETIME NOT NULL,              -- UTC
+  CONSTRAINT fk_action_absence FOREIGN KEY (absence_id) REFERENCES absence (id) ON DELETE CASCADE,
+  INDEX idx_action_absence (absence_id, le)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+CREATE TABLE administrateur (                    -- comptes admin (en plus de ADMIN_EMAILS)
+  id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email            VARCHAR(254) NOT NULL,
+  cree_le          DATETIME NOT NULL,
+  cree_par         VARCHAR(254) NULL,
+  CONSTRAINT uq_administrateur_email UNIQUE (email)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+CREATE TABLE enseignant_acces (                  -- une ligne = enseignant bloqué
+  enseignant_id    VARCHAR(100) PRIMARY KEY,
+  bloque_le        DATETIME NOT NULL,
+  bloque_par       VARCHAR(254) NOT NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+CREATE TABLE parametre (                         -- réglages modifiables par l'administration
+  cle              VARCHAR(50) PRIMARY KEY,
+  valeur           VARCHAR(255) NOT NULL,
+  modifie_le       DATETIME NOT NULL,
+  modifie_par      VARCHAR(254) NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+INSERT INTO parametre (cle, valeur, modifie_le) VALUES ('intervalle_rappel_heures', '12', UTC_TIMESTAMP());
 
 
 -- =====================================================================
@@ -127,11 +182,11 @@ CREATE TABLE limite_connexion (
 --    SELECT id FROM appel WHERE seance_uid = :uid;
 
 -- 3. Absences d'un étudiant (pour la scolarité) :
---    SELECT ap.debut, ap.matiere, ab.type, ab.justifiee
+--    SELECT ap.debut, ap.matiere, ab.type, ab.etat
 --    FROM absence ab JOIN appel ap ON ap.id = ab.appel_id
 --    WHERE ab.etudiant_id = :etu ORDER BY ap.debut DESC;
 
 -- 4. Export CSV d'une période :
---    SELECT ap.debut, ap.matiere, ab.groupe, ab.etudiant_nom, ab.etudiant_prenom, ab.type, ab.justifiee
+--    SELECT ap.debut, ap.matiere, ab.groupe, ab.etudiant_nom, ab.etudiant_prenom, ab.type, ab.etat
 --    FROM absence ab JOIN appel ap ON ap.id = ab.appel_id
 --    WHERE ap.debut BETWEEN :du AND :au ORDER BY ap.debut, ab.etudiant_nom;

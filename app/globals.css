@@ -49,6 +49,13 @@
   --color-neutral-soft: #efede8;
   --color-avatar: #ebe8e2;
 
+  /* Graphiques de l'administration : état de justification d'une absence.
+     Palette validée (écarts suffisants pour les daltoniens) ; l'orange est sous 3:1 sur blanc,
+     donc toujours accompagné de chiffres visibles et d'une légende. */
+  --color-graphe-justifiee: #2f8a4f;
+  --color-graphe-en-attente: #e0a43a;
+  --color-graphe-non-justifiee: #b8404a;
+
   /* Typographie */
   --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 }

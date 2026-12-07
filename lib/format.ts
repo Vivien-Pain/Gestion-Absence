@@ -1,4 +1,4 @@
-import type { Etudiant, Seance, TypeSeance } from "@/types";
+import type { Etudiant, EtatJustification, Seance, TypeSeance } from "@/types";
 
 export const FUSEAU = "Europe/Paris";
 
@@ -86,4 +86,46 @@ export function slug(texte: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+/* ---------- Administration ---------- */
+
+/** Mois (1–12, heure de Paris) où commence l'année universitaire : août. */
+const MOIS_RENTREE = 8;
+
+/** Date ISO → « 2026-2027 » (l'année universitaire commence en août). */
+export function anneeUniversitaire(iso: string): string {
+  const [annee, mois] = jourParis(iso).split("-").map(Number);
+  return mois >= MOIS_RENTREE ? `${annee}-${annee + 1}` : `${annee - 1}-${annee}`;
+}
+
+/**
+ * Semestre d'une absence : « S5 ».
+ * D'abord le code de la ressource (« R5.DWeb-DI.05 », « SAÉ 5.Crea.01 » → S5),
+ * sinon la promo du groupe (« BUT3-G3 ») et la date : août–janvier = semestre impair, février–juillet = pair.
+ */
+export function semestre(matiere: string, groupe: string, iso: string): string {
+  const code = /^(?:R|SA[ÉE])\s*(\d)/i.exec(matiere.trim());
+  if (code) return `S${code[1]}`;
+  const annee = Number(/^BUT(\d)/.exec(groupe)?.[1]);
+  if (!annee) return "—";
+  const mois = Number(jourParis(iso).split("-")[1]);
+  const impair = mois >= MOIS_RENTREE || mois === 1;
+  return `S${(annee - 1) * 2 + (impair ? 1 : 2)}`;
+}
+
+const etats: Record<EtatJustification, string> = {
+  en_attente: "En attente de justification",
+  justifiee: "Justifiée",
+  non_justifiee: "Non justifiée",
+};
+
+export function libelleEtat(etat: EtatJustification): string {
+  return etats[etat];
+}
+
+/** Date ISO → « 17/11/2026 08:30 » (heure de Paris). */
+export function dateHeureParis(iso: string): string {
+  const [annee, mois, jour] = jourParis(iso).split("-");
+  return `${jour}/${mois}/${annee} ${heureParis(iso)}`;
 }

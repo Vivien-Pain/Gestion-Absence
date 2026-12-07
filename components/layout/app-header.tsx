@@ -24,7 +24,7 @@ export function AppHeader({ enseignant, jour }: AppHeaderProps) {
           >
             {initiales(enseignant)}
           </span>
-          <form action={deconnexionAction}>
+          <form action={deconnexionAction.bind(null, "enseignant")}>
             <button
               type="submit"
               aria-label="Se déconnecter"

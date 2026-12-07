@@ -4,9 +4,17 @@ import { useActionState } from "react";
 import { Check } from "lucide-react";
 import { Button, TextField } from "@/components/ui";
 import { demanderLienConnexionAction } from "@/server/actions";
+import type { EspaceConnexion } from "@/types";
 
-export function LoginForm() {
-  const [etat, action, envoiEnCours] = useActionState(demanderLienConnexionAction, { type: "initial" });
+interface LoginFormProps {
+  /** Espace auquel le lien donnera accès (enseignant par défaut) */
+  espace?: EspaceConnexion;
+}
+
+export function LoginForm({ espace = "enseignant" }: LoginFormProps) {
+  const [etat, action, envoiEnCours] = useActionState(demanderLienConnexionAction.bind(null, espace), {
+    type: "initial",
+  });
 
   if (etat.type === "envoye") {
     return (
@@ -16,7 +24,10 @@ export function LoginForm() {
         </span>
         <p className="font-semibold">Demande prise en compte</p>
         <p className="text-sm text-ink-soft">{etat.message}</p>
-        <a href="/connexion" className="w-fit text-sm font-medium text-primary hover:text-primary-hover">
+        <a
+          href={espace === "admin" ? "/admin/connexion" : "/connexion"}
+          className="w-fit text-sm font-medium text-primary hover:text-primary-hover"
+        >
           Utiliser une autre adresse
         </a>
       </div>

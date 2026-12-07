@@ -173,3 +173,26 @@ export async function photos(etudiantIds: string[]): Promise<Record<string, stri
   );
   return Object.fromEntries(entrees.filter((e) => e !== null));
 }
+
+/** Domaine des adresses étudiantes ; ETUDIANT_EMAIL_DOMAINE (.env.local) permet d'en utiliser un autre. */
+const DOMAINE_EMAIL_ETUDIANT = process.env.ETUDIANT_EMAIL_DOMAINE ?? "etu.unilim.fr";
+
+function partieAdresse(texte: string): string {
+  return texte
+    .replace(/\s+-\s+CA\b/i, "") // suffixe des alternants dans les fiches d'appel
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Adresse e-mail d'un étudiant, calculée à partir de son nom : « prenom.nom@etu.unilim.fr »
+ * (accents retirés, espaces et apostrophes remplacés par des tirets).
+ * Les fiches d'appel ne contiennent pas d'adresse : ce calcul peut être faux pour certains noms.
+ * L'adresse n'est jamais stockée en base.
+ */
+export function emailEtudiant(etudiant: Pick<Etudiant, "nom" | "prenom">): string {
+  return `${partieAdresse(etudiant.prenom)}.${partieAdresse(etudiant.nom)}@${DOMAINE_EMAIL_ETUDIANT}`;
+}

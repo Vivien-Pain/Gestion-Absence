@@ -1,5 +1,6 @@
 import "server-only";
-import { jourParis, libelleGroupes } from "@/lib/format";
+import { anneeUniversitaire, jourParis, libelleGroupes } from "@/lib/format";
+import { statistiques, type FiltreJustification, type Statistiques } from "@/server/administration";
 import { estAutoValide, etatSeance, getAppel, getAppels, seancesNonSaisies } from "@/server/absences";
 import { nombreGroupes, photos } from "@/server/etudiants";
 import { estVerrouille } from "@/server/heure";
@@ -126,4 +127,32 @@ export async function donneesRecap(seance: Seance, enseignant: Enseignant, insta
     total: etudiants.length,
     prochaine: await versVue(await prochaineSeance(enseignant, instant), instant),
   };
+}
+
+/* ---------- Administration : statistiques par semestre ---------- */
+
+export interface DonneesStatistiques extends Statistiques {
+  /** Année universitaire affichée (« 2026-2027 ») */
+  annee: string;
+  justification: FiltreJustification;
+}
+
+const JUSTIFICATIONS: FiltreJustification[] = ["toutes", "justifiees", "non_justifiees"];
+
+/**
+ * Statistiques d'un semestre. Les paramètres viennent de l'URL : tout ce qui n'a pas la bonne forme est ignoré.
+ * Par défaut : l'année universitaire en cours, tous les semestres, justifiées ou non.
+ */
+export async function donneesStatistiques(
+  params: { annee?: unknown; semestre?: unknown; justification?: unknown },
+  instant: Date,
+): Promise<DonneesStatistiques> {
+  const annee =
+    typeof params.annee === "string" && /^\d{4}-\d{4}$/.test(params.annee) ? params.annee : anneeUniversitaire(instant.toISOString());
+  const semestre = typeof params.semestre === "string" && /^S[1-6]$/.test(params.semestre) ? params.semestre : undefined;
+  const justification = JUSTIFICATIONS.find((j) => j === params.justification) ?? "toutes";
+
+  const stats = await statistiques(semestre, annee, justification, instant);
+  const annees = stats.options.annees.includes(annee) ? stats.options.annees : [annee, ...stats.options.annees].sort().reverse();
+  return { ...stats, options: { ...stats.options, annees }, annee, justification };
 }

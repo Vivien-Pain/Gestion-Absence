@@ -201,6 +201,11 @@ export async function seancesDuJour(enseignant: Enseignant, jour: string): Promi
   return (await seancesDuProf(enseignant)).filter((s) => jourParis(s.debut) === jour);
 }
 
+/** Administration : toutes les séances appelables d'un jour (AAAA-MM-JJ, heure de Paris), tous enseignants confondus. */
+export async function seancesAppelablesDuJour(jour: string): Promise<Seance[]> {
+  return (await getSeances()).filter((s) => s.appelable && jourParis(s.debut) === jour);
+}
+
 /** Jours (AAAA-MM-JJ) où le prof a au moins une séance, triés. */
 export async function joursDuProf(enseignant: Enseignant): Promise<string[]> {
   return Array.from(new Set((await seancesDuProf(enseignant)).map((s) => jourParis(s.debut)))).sort();
