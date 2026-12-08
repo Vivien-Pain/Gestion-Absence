@@ -314,7 +314,10 @@ export async function ecrireAbsence(
   const limite = absent ? new Date(instant.getTime() + DELAI_JUSTIFICATION_MS) : null;
   const [resultat] = await connexion.execute<ResultSetHeader>(
     `INSERT INTO absence (appel_id, etudiant_id, etudiant_nom, etudiant_prenom, groupe, date_cours, matiere, salle, type, etat, limite_justification, cree_le)
-     SELECT ap.id, ?, ?, ?, ?, ap.debut, ap.matiere, ap.salle, ?, ?, ?, ? FROM appel ap WHERE ap.id = ?
+     SELECT ap.appel_id, ?, ?, ?, ?, ap.debut, ap.matiere, ap.salle, ?, ?, ?, ?
+     FROM (
+       SELECT id AS appel_id, debut, matiere, salle FROM appel WHERE id = ?
+     ) ap
      ON DUPLICATE KEY UPDATE
        etat = IF(? = 'absent', IF(type = 'absent', etat, 'en_attente'), NULL),
        limite_justification = IF(? = 'absent', IF(type = 'absent', limite_justification, ?), NULL),
